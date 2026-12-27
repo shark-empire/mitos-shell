@@ -4,7 +4,7 @@ use super::startup::{Cli, LineResult, LineSource};
 use super::*;
 
 /// The prompt shown when `PS1` is not set.
-pub const DEFAULT_PS1: &str = "\\[\\e[1;32m\\]\\u@mitos\\[\\e[0m\\]:\\[\\e[1;34m\\]\\w\\[\\e[0m\\]\\[\\e[33m\\]\\G\\[\\e[0m\\]\\$ ";
+pub const DEFAULT_PS1: &str = "[\\[\\e[1;32m\\]\\u@mitos\\[\\e[0m\\]]-[\\[\\e[1;34m\\]\\w\\[\\e[0m\\]\\[\\e[33m\\]\\G\\[\\e[0m\\]]-\\$ ";
 pub const DEFAULT_PS2: &str = "> ";
 
 impl Shell {
