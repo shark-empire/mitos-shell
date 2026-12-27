@@ -1,22 +1,25 @@
 [package]
 name = "mitos-shell"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "The default POSIX-compliant command-line interpreter for MITOS"
+# Only the targets listed here are built. An older src/bin/lala.rs or build.rs left in a
+# checkout is ignored; lala still has to be ported.
+autobins = false
+build = false
 
+# No third-party crates: the shell uses the standard library and the C library only.
 [dependencies]
-nix = { version = "0.29", features = ["term", "process", "signal", "fs", "user", "poll"] }
-libc = "0.2"
-rustyline = "14.0"
-anyhow = "1.0"
-thiserror = "1.0"
-dirs = "5.0"
-glob = "0.3"
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-bincode = "1.3"
-mitos-utils = { git = "https://github.com/shark-empire/mitos-utils"}
 
+[[bin]]
+name = "mitos-shell"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
 
 [package.metadata.deb]
 maintainer = "MITOS OS Team <admin@mitos.local>"
@@ -36,9 +39,3 @@ assets = [
     ["README.md", "usr/share/doc/mitos/README", "644"],
 ]
 maintainer-scripts = "debian/scripts"
-
-[[bin]]
-name = "lala"
-path = "src/bin/lala.rs"
-
-

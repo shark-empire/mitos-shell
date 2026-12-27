@@ -1,0 +1,1882 @@
+#--- printf p1 line 1
+printf '%d\n' abc; echo "rc=$?"
+#--- printf p1 line 2
+printf '%d\n' 12abc; echo "rc=$?"
+#--- printf p1 line 3
+printf '%d\n' 99999999999999999999; echo "rc=$?"
+#--- printf p1 line 4
+printf '%d\n' -99999999999999999999; echo "rc=$?"
+#--- printf p1 line 5
+printf '%u\n' -1; echo "rc=$?"
+#--- printf p1 line 6
+printf '%x %X %o\n' 255 255 8
+#--- printf p1 line 7
+printf '%d\n' 0x1f 010 "'a" '"b' "'é"; echo "rc=$?"
+#--- printf p1 line 8
+printf '%5.2f|%-8.3e|%g\n' 3.14159 31415.9 0.0001
+#--- printf p1 line 9
+printf '%s|%10s|%-10s|%.2s\n' abc abc abc abc
+#--- printf p1 line 10
+printf '%c|%c|%c\n' abc "" é
+#--- printf p1 line 11
+printf '%b\n' 'a\tb\n' 'c\0101d' 'x\cy'
+#--- printf p1 line 12
+printf '%q\n' 'a b' "it's" '' $'a\nb' 'é' '~x' 'a=b'
+#--- printf p1 line 13
+printf '%(%Y)T\n' 0
+#--- printf p1 line 14
+printf '%z\n'; echo "rc=$?"
+#--- printf p1 line 15
+printf '%'; echo "rc=$?"
+#--- printf p1 line 16
+printf 'a%'; echo "rc=$?"
+#--- printf p1 line 17
+printf '%n'; echo "rc=$?"
+#--- printf p1 line 18
+printf '%s %s\n' a; echo "rc=$?"
+#--- printf p1 line 19
+printf '%d %d\n' 1 2 3; echo "rc=$?"
+#--- printf p1 line 20
+printf; echo "rc=$?"
+#--- printf p1 line 21
+printf -v x '%s-%s' a b; echo "$x"
+#--- printf p1 line 22
+printf -v 'arr[2]' '%s' hi; declare -p arr
+#--- printf p1 line 23
+printf -- '-x\n'
+#--- printf p1 line 24
+printf '%*d|%-*d|%.*f\n' 5 42 5 42 2 3.14159
+#--- printf p1 line 25
+printf '%5%|\n'
+#--- printf p1 line 26
+printf '\x41\101é\U0001F600\e[0m\n' | od -c | head -3
+#--- printf p1 line 27
+printf '%.0f %.0f %.0f %.0f\n' 0.5 1.5 2.5 3.5
+#--- printf p1 line 28
+printf '%e\n' 0; printf '%g %g %g\n' 100000 1000000 1e-5
+#--- printf p1 line 29
+printf '%a %A\n' 1 255.5
+#--- printf p1 line 30
+printf '%f %F\n' inf -nan
+#--- printf p1 line 31
+printf '%5c|\n' x
+#--- printf p1 line 32
+printf '%ld %lld %hd %Lf\n' 1 2 3 4.5
+#--- printf p1 line 33
+printf '%+d % d %05d %-5d| %#x %#o\n' 5 5 5 5 255 8
+#--- printf p1 line 34
+printf "%'d\n" 1234567
+#--- printf p1 line 35
+printf '%i\n' 42
+#--- printf p1 line 36
+printf '%s\n' "a\\nb"
+#--- printf p1 line 37
+printf '\\q \z \8\n'
+#--- printf p1 line 38
+printf '%d\n' ' 5' '5 ' '+5' '-0x10'
+#--- printf p1 line 39
+printf '%s' 'no newline'; echo
+#--- printf p1 line 40
+printf '%.3s|%.10s\n' héllo héllo
+#--- printf p1 line 41
+printf '%5s|\n' é
+#--- printf p2 line 1
+printf '%q\n' 'a:~b' 'a=~b' '#x' 'a#b' '~' 'a~' '~root' 'x y' 'a,b' 'a%b' 'a@b' 'a+b' 'a-b' 'a.b' 'a/b' 'a:b' 'a=b' '{a}' 'a{b' '!' 'a!b' $'\x01' $'\x7f' $' ' $'\xc3' 'tab	x' '日本'
+#--- printf p2 line 2
+printf '%n' foo; echo "rc=$? foo=$foo"
+#--- printf p2 line 3
+printf '%s\n' "$(printf '%q' $'it\'s\n')"
+#--- printf p2 line 4
+x=$'a\tb'; printf '%q %q\n' "$x" "${x@Q}"
+#--- printf p2 line 5
+printf '%10q|%-10q|%.3q\n' 'a b' 'a b' 'a b'
+#--- printf p2 line 6
+printf '%(%H:%M)T %(%Y)T\n' -1 86400
+#--- printf p2 line 7
+printf '%(%Y-%m-%d)T\n' 1700000000
+#--- printf p2 line 8
+printf '%(%Z)T\n' 0
+#--- printf p2 line 9
+printf '%d\n' "'"
+#--- printf p2 line 10
+printf '%d %d\n' 1 ; echo
+#--- printf p2 line 11
+printf '%s\n' 'a' 'b' 'c'
+#--- printf p2 line 12
+printf '%s %s\n' 'a' 'b' 'c'
+#--- printf p2 line 13
+printf 'x\n' 'ignored'
+#--- printf p2 line 14
+printf '%5.3d|%-5.3d|%.0d|%.0d|\n' 7 7 0 5
+#--- printf p2 line 15
+printf '%#.3x|%#5o|%+.2d|\n' 5 8 3
+#--- printf p2 line 16
+printf '%.3d\n' -5
+#--- printf p2 line 17
+printf '%x\n' -1
+#--- printf p2 line 18
+printf '%c%c\n' 65 66
+#--- printf p2 line 19
+printf '%e %E\n' 12345.6789 0.000123
+#--- printf p2 line 20
+printf '%G %g\n' 1e-10 123456789
+#--- printf p2 line 21
+printf '%#g %#.3g %#x\n' 1 1 0
+#--- printf p2 line 22
+printf '%010.3f|%+.1f|% f\n' 3.14159 2.55 1
+#--- printf p2 line 23
+printf '%.15g %.17g\n' 0.1 0.1
+#--- printf p2 line 24
+printf '%f\n' 1e30
+#--- printf p2 line 25
+printf '%.3f\n' 1.0005
+#--- printf p2 line 26
+printf '%s\n' "$((2**63))"
+#--- printf p2 line 27
+printf '%d\n' 0b101
+#--- printf p2 line 28
+printf '%i %i\n' 0x 1e3
+#--- printf p2 line 29
+printf '%f\n' abc 
+#--- printf p2 line 30
+printf '%f\n' 1e5000 -1e5000 1e-5000
+#--- printf p2 line 31
+printf '%f\n' 0x1p3 .5 5. 
+#--- printf p2 line 32
+printf '%5.1f|%-8.2f|\n' 2.25 2.675
+#--- printf p3 line 1
+for a in 09 -09 +0x 0xg ' 09' 0x1g 08.5 1.5 1e2 0b2 0b '' ' ' - + --5 0x-1 1_000 ; do printf '%d|' "$a"; printf '%s\n' "rc=$?"; done
+#--- printf p3 line 2
+printf '%b|' 'a\\b' 'a\"b' "a\\'b" 'a\qb' 'a\0b' 'a\00b' 'a\0101' 'a\101' 'a\1' 'a\x41' 'a\x4' 'a\xg' 'a\u41' 'aé' 'a\U0001F600' 'a\e' 'a\E' 'a\a' 'a\?' 'a\8'; echo
+#--- printf p3 line 3
+printf 'a\0b|\x|\u|\U|\x4|\u4|\400|\1|\18|\c|more\n'; echo "rc=$?"
+#--- printf p3 line 4
+printf '\061\62\x31\x3\n' | od -c | head -2
+#--- printf p3 line 5
+printf '%s\n' 'a\x41'
+#--- printf p3 line 6
+printf '%b\n' '\x' '\u' 
+#--- printf p3 line 7
+printf '[%s]' 'a' '' 'b'; echo
+#--- printf p3 line 8
+printf '[%d]' '' ; echo
+#--- printf p3 line 9
+printf '[%5s][%-5s][%05s]\n' ab ab ab
+#--- printf p3 line 10
+printf '[% s]\n' ab
+#--- printf p3 line 11
+printf '[%+s]\n' ab
+#--- printf p3 line 12
+printf '[%#s]\n' ab
+#--- printf p3 line 13
+printf '[%.s]\n' ab
+#--- printf p3 line 14
+printf '[%.0s]\n' ab
+#--- printf p3 line 15
+printf '[%-05d]\n' 5
+#--- printf p3 line 16
+printf '[%5.2s]\n' abcdef
+#--- printf p3 line 17
+printf '%.2c|\n' abc
+#--- printf p3 line 18
+printf '%05c|\n' a
+#--- printf p3 line 19
+printf '%ls|%lc\n' x y
+#--- printf p3 line 20
+printf '%hhd %zd %jd %td\n' 1 2 3 4
+#--- printf p3 line 21
+printf '%1$s\n' a
+#--- printf p3 line 22
+printf '%-+5d|% 05d|\n' 3 4
+#--- printf p3 line 23
+printf '%%|%5%|\n'
+#--- printf p3 line 24
+printf '%'"'"'s\n' abc
+#--- printf p4 line 1
+printf '%5'; echo "rc=$?"
+#--- printf p4 line 2
+printf 'ab%-'; echo "rc=$?"
+#--- printf p4 line 3
+printf '%(%Y'; echo "rc=$?"
+#--- printf p4 line 4
+printf '%(%Y)X'; echo "rc=$?"
+#--- printf p4 line 5
+printf '%(%Y)T|%5(%Y)T|\n' 0 0
+#--- printf p4 line 6
+printf '%(%s)T\n' abc; echo "rc=$?"
+#--- printf p4 line 7
+printf '%(%Y)T\n' ''; echo "rc=$?"
+#--- printf p4 line 8
+printf '%(%Y)T\n' 1.5; echo "rc=$?"
+#--- printf p4 line 9
+printf '%(%Y %d)T\n' 0 86400 
+#--- printf p4 line 10
+printf '%.0a|%.1a|%.3a|%.20a\n' 15.9 1 0.1 1
+#--- printf p4 line 11
+printf '%a|%a|%a\n' 0 -0 1e-4940
+#--- printf p4 line 12
+printf '%10a|%-10a|%010a\n' 1 1 1
+#--- printf p4 line 13
+printf '%La\n' 1
+#--- printf p4 line 14
+printf '%E %G\n' inf nan
+#--- printf p4 line 15
+printf '%+f % f %010f|%-10f|\n' inf nan inf -inf
+#--- printf p4 line 16
+printf -v 1x '%s' a; echo "rc=$?"
+#--- printf p4 line 17
+printf -v 'a b' '%s' a; echo "rc=$?"
+#--- printf p4 line 18
+printf -v; echo "rc=$?"
+#--- printf p4 line 19
+printf -v x; echo "rc=$?"
+#--- printf p4 line 20
+printf -z; echo "rc=$?"
+#--- printf p4 line 21
+printf -v x%s; echo "rc=$?"
+#--- printf p4 line 22
+readonly ro=1; printf -v ro '%s' a; echo "rc=$?"
+#--- printf p4 line 23
+printf -v arr[0] '%s' a; echo "${arr[0]} rc=$?"
+#--- printf p4 line 24
+unset x; printf -v x ''; declare -p x
+#--- printf p4 line 25
+printf -v x 'a\0b%s' c; declare -p x
+#--- printf p4 line 26
+f() { printf '%s\n' "$@"; }; f a 'b c'
+#--- printf p4 line 27
+printf '%s\n' ''; printf '%s\n'
+#--- printf p4 line 28
+printf '%d\n'
+#--- printf p4 line 29
+printf '%c|\n'
+#--- printf p4 line 30
+printf '%b|\n'
+#--- printf p4 line 31
+printf '%q|\n'
+#--- printf p4 line 32
+printf '%5s|%-5s|\n'
+#--- printf p4 line 33
+printf '%.3f %e\n'
+#--- printf q ascii
+printf '%q|' $'\x01' "a"$'\x01' "a"$'\x01'"z" "a:"$'\x01' "a="$'\x01' $'\x01'"b" ; echo
+printf '%q|' $'\x02' "a"$'\x02' "a"$'\x02'"z" "a:"$'\x02' "a="$'\x02' $'\x02'"b" ; echo
+printf '%q|' $'\x03' "a"$'\x03' "a"$'\x03'"z" "a:"$'\x03' "a="$'\x03' $'\x03'"b" ; echo
+printf '%q|' $'\x04' "a"$'\x04' "a"$'\x04'"z" "a:"$'\x04' "a="$'\x04' $'\x04'"b" ; echo
+printf '%q|' $'\x05' "a"$'\x05' "a"$'\x05'"z" "a:"$'\x05' "a="$'\x05' $'\x05'"b" ; echo
+printf '%q|' $'\x06' "a"$'\x06' "a"$'\x06'"z" "a:"$'\x06' "a="$'\x06' $'\x06'"b" ; echo
+printf '%q|' $'\x07' "a"$'\x07' "a"$'\x07'"z" "a:"$'\x07' "a="$'\x07' $'\x07'"b" ; echo
+printf '%q|' $'\x08' "a"$'\x08' "a"$'\x08'"z" "a:"$'\x08' "a="$'\x08' $'\x08'"b" ; echo
+printf '%q|' $'\x09' "a"$'\x09' "a"$'\x09'"z" "a:"$'\x09' "a="$'\x09' $'\x09'"b" ; echo
+printf '%q|' $'\x0a' "a"$'\x0a' "a"$'\x0a'"z" "a:"$'\x0a' "a="$'\x0a' $'\x0a'"b" ; echo
+printf '%q|' $'\x0b' "a"$'\x0b' "a"$'\x0b'"z" "a:"$'\x0b' "a="$'\x0b' $'\x0b'"b" ; echo
+printf '%q|' $'\x0c' "a"$'\x0c' "a"$'\x0c'"z" "a:"$'\x0c' "a="$'\x0c' $'\x0c'"b" ; echo
+printf '%q|' $'\x0d' "a"$'\x0d' "a"$'\x0d'"z" "a:"$'\x0d' "a="$'\x0d' $'\x0d'"b" ; echo
+printf '%q|' $'\x0e' "a"$'\x0e' "a"$'\x0e'"z" "a:"$'\x0e' "a="$'\x0e' $'\x0e'"b" ; echo
+printf '%q|' $'\x0f' "a"$'\x0f' "a"$'\x0f'"z" "a:"$'\x0f' "a="$'\x0f' $'\x0f'"b" ; echo
+printf '%q|' $'\x10' "a"$'\x10' "a"$'\x10'"z" "a:"$'\x10' "a="$'\x10' $'\x10'"b" ; echo
+printf '%q|' $'\x11' "a"$'\x11' "a"$'\x11'"z" "a:"$'\x11' "a="$'\x11' $'\x11'"b" ; echo
+printf '%q|' $'\x12' "a"$'\x12' "a"$'\x12'"z" "a:"$'\x12' "a="$'\x12' $'\x12'"b" ; echo
+printf '%q|' $'\x13' "a"$'\x13' "a"$'\x13'"z" "a:"$'\x13' "a="$'\x13' $'\x13'"b" ; echo
+printf '%q|' $'\x14' "a"$'\x14' "a"$'\x14'"z" "a:"$'\x14' "a="$'\x14' $'\x14'"b" ; echo
+printf '%q|' $'\x15' "a"$'\x15' "a"$'\x15'"z" "a:"$'\x15' "a="$'\x15' $'\x15'"b" ; echo
+printf '%q|' $'\x16' "a"$'\x16' "a"$'\x16'"z" "a:"$'\x16' "a="$'\x16' $'\x16'"b" ; echo
+printf '%q|' $'\x17' "a"$'\x17' "a"$'\x17'"z" "a:"$'\x17' "a="$'\x17' $'\x17'"b" ; echo
+printf '%q|' $'\x18' "a"$'\x18' "a"$'\x18'"z" "a:"$'\x18' "a="$'\x18' $'\x18'"b" ; echo
+printf '%q|' $'\x19' "a"$'\x19' "a"$'\x19'"z" "a:"$'\x19' "a="$'\x19' $'\x19'"b" ; echo
+printf '%q|' $'\x1a' "a"$'\x1a' "a"$'\x1a'"z" "a:"$'\x1a' "a="$'\x1a' $'\x1a'"b" ; echo
+printf '%q|' $'\x1b' "a"$'\x1b' "a"$'\x1b'"z" "a:"$'\x1b' "a="$'\x1b' $'\x1b'"b" ; echo
+printf '%q|' $'\x1c' "a"$'\x1c' "a"$'\x1c'"z" "a:"$'\x1c' "a="$'\x1c' $'\x1c'"b" ; echo
+printf '%q|' $'\x1d' "a"$'\x1d' "a"$'\x1d'"z" "a:"$'\x1d' "a="$'\x1d' $'\x1d'"b" ; echo
+printf '%q|' $'\x1e' "a"$'\x1e' "a"$'\x1e'"z" "a:"$'\x1e' "a="$'\x1e' $'\x1e'"b" ; echo
+printf '%q|' $'\x1f' "a"$'\x1f' "a"$'\x1f'"z" "a:"$'\x1f' "a="$'\x1f' $'\x1f'"b" ; echo
+printf '%q|' $'\x20' "a"$'\x20' "a"$'\x20'"z" "a:"$'\x20' "a="$'\x20' $'\x20'"b" ; echo
+printf '%q|' $'\x21' "a"$'\x21' "a"$'\x21'"z" "a:"$'\x21' "a="$'\x21' $'\x21'"b" ; echo
+printf '%q|' $'\x22' "a"$'\x22' "a"$'\x22'"z" "a:"$'\x22' "a="$'\x22' $'\x22'"b" ; echo
+printf '%q|' $'\x23' "a"$'\x23' "a"$'\x23'"z" "a:"$'\x23' "a="$'\x23' $'\x23'"b" ; echo
+printf '%q|' $'\x24' "a"$'\x24' "a"$'\x24'"z" "a:"$'\x24' "a="$'\x24' $'\x24'"b" ; echo
+printf '%q|' $'\x25' "a"$'\x25' "a"$'\x25'"z" "a:"$'\x25' "a="$'\x25' $'\x25'"b" ; echo
+printf '%q|' $'\x26' "a"$'\x26' "a"$'\x26'"z" "a:"$'\x26' "a="$'\x26' $'\x26'"b" ; echo
+printf '%q|' $'\x27' "a"$'\x27' "a"$'\x27'"z" "a:"$'\x27' "a="$'\x27' $'\x27'"b" ; echo
+printf '%q|' $'\x28' "a"$'\x28' "a"$'\x28'"z" "a:"$'\x28' "a="$'\x28' $'\x28'"b" ; echo
+printf '%q|' $'\x29' "a"$'\x29' "a"$'\x29'"z" "a:"$'\x29' "a="$'\x29' $'\x29'"b" ; echo
+printf '%q|' $'\x2a' "a"$'\x2a' "a"$'\x2a'"z" "a:"$'\x2a' "a="$'\x2a' $'\x2a'"b" ; echo
+printf '%q|' $'\x2b' "a"$'\x2b' "a"$'\x2b'"z" "a:"$'\x2b' "a="$'\x2b' $'\x2b'"b" ; echo
+printf '%q|' $'\x2c' "a"$'\x2c' "a"$'\x2c'"z" "a:"$'\x2c' "a="$'\x2c' $'\x2c'"b" ; echo
+printf '%q|' $'\x2d' "a"$'\x2d' "a"$'\x2d'"z" "a:"$'\x2d' "a="$'\x2d' $'\x2d'"b" ; echo
+printf '%q|' $'\x2e' "a"$'\x2e' "a"$'\x2e'"z" "a:"$'\x2e' "a="$'\x2e' $'\x2e'"b" ; echo
+printf '%q|' $'\x2f' "a"$'\x2f' "a"$'\x2f'"z" "a:"$'\x2f' "a="$'\x2f' $'\x2f'"b" ; echo
+printf '%q|' $'\x30' "a"$'\x30' "a"$'\x30'"z" "a:"$'\x30' "a="$'\x30' $'\x30'"b" ; echo
+printf '%q|' $'\x31' "a"$'\x31' "a"$'\x31'"z" "a:"$'\x31' "a="$'\x31' $'\x31'"b" ; echo
+printf '%q|' $'\x32' "a"$'\x32' "a"$'\x32'"z" "a:"$'\x32' "a="$'\x32' $'\x32'"b" ; echo
+printf '%q|' $'\x33' "a"$'\x33' "a"$'\x33'"z" "a:"$'\x33' "a="$'\x33' $'\x33'"b" ; echo
+printf '%q|' $'\x34' "a"$'\x34' "a"$'\x34'"z" "a:"$'\x34' "a="$'\x34' $'\x34'"b" ; echo
+printf '%q|' $'\x35' "a"$'\x35' "a"$'\x35'"z" "a:"$'\x35' "a="$'\x35' $'\x35'"b" ; echo
+printf '%q|' $'\x36' "a"$'\x36' "a"$'\x36'"z" "a:"$'\x36' "a="$'\x36' $'\x36'"b" ; echo
+printf '%q|' $'\x37' "a"$'\x37' "a"$'\x37'"z" "a:"$'\x37' "a="$'\x37' $'\x37'"b" ; echo
+printf '%q|' $'\x38' "a"$'\x38' "a"$'\x38'"z" "a:"$'\x38' "a="$'\x38' $'\x38'"b" ; echo
+printf '%q|' $'\x39' "a"$'\x39' "a"$'\x39'"z" "a:"$'\x39' "a="$'\x39' $'\x39'"b" ; echo
+printf '%q|' $'\x3a' "a"$'\x3a' "a"$'\x3a'"z" "a:"$'\x3a' "a="$'\x3a' $'\x3a'"b" ; echo
+printf '%q|' $'\x3b' "a"$'\x3b' "a"$'\x3b'"z" "a:"$'\x3b' "a="$'\x3b' $'\x3b'"b" ; echo
+printf '%q|' $'\x3c' "a"$'\x3c' "a"$'\x3c'"z" "a:"$'\x3c' "a="$'\x3c' $'\x3c'"b" ; echo
+printf '%q|' $'\x3d' "a"$'\x3d' "a"$'\x3d'"z" "a:"$'\x3d' "a="$'\x3d' $'\x3d'"b" ; echo
+printf '%q|' $'\x3e' "a"$'\x3e' "a"$'\x3e'"z" "a:"$'\x3e' "a="$'\x3e' $'\x3e'"b" ; echo
+printf '%q|' $'\x3f' "a"$'\x3f' "a"$'\x3f'"z" "a:"$'\x3f' "a="$'\x3f' $'\x3f'"b" ; echo
+printf '%q|' $'\x40' "a"$'\x40' "a"$'\x40'"z" "a:"$'\x40' "a="$'\x40' $'\x40'"b" ; echo
+printf '%q|' $'\x41' "a"$'\x41' "a"$'\x41'"z" "a:"$'\x41' "a="$'\x41' $'\x41'"b" ; echo
+printf '%q|' $'\x42' "a"$'\x42' "a"$'\x42'"z" "a:"$'\x42' "a="$'\x42' $'\x42'"b" ; echo
+printf '%q|' $'\x43' "a"$'\x43' "a"$'\x43'"z" "a:"$'\x43' "a="$'\x43' $'\x43'"b" ; echo
+printf '%q|' $'\x44' "a"$'\x44' "a"$'\x44'"z" "a:"$'\x44' "a="$'\x44' $'\x44'"b" ; echo
+printf '%q|' $'\x45' "a"$'\x45' "a"$'\x45'"z" "a:"$'\x45' "a="$'\x45' $'\x45'"b" ; echo
+printf '%q|' $'\x46' "a"$'\x46' "a"$'\x46'"z" "a:"$'\x46' "a="$'\x46' $'\x46'"b" ; echo
+printf '%q|' $'\x47' "a"$'\x47' "a"$'\x47'"z" "a:"$'\x47' "a="$'\x47' $'\x47'"b" ; echo
+printf '%q|' $'\x48' "a"$'\x48' "a"$'\x48'"z" "a:"$'\x48' "a="$'\x48' $'\x48'"b" ; echo
+printf '%q|' $'\x49' "a"$'\x49' "a"$'\x49'"z" "a:"$'\x49' "a="$'\x49' $'\x49'"b" ; echo
+printf '%q|' $'\x4a' "a"$'\x4a' "a"$'\x4a'"z" "a:"$'\x4a' "a="$'\x4a' $'\x4a'"b" ; echo
+printf '%q|' $'\x4b' "a"$'\x4b' "a"$'\x4b'"z" "a:"$'\x4b' "a="$'\x4b' $'\x4b'"b" ; echo
+printf '%q|' $'\x4c' "a"$'\x4c' "a"$'\x4c'"z" "a:"$'\x4c' "a="$'\x4c' $'\x4c'"b" ; echo
+printf '%q|' $'\x4d' "a"$'\x4d' "a"$'\x4d'"z" "a:"$'\x4d' "a="$'\x4d' $'\x4d'"b" ; echo
+printf '%q|' $'\x4e' "a"$'\x4e' "a"$'\x4e'"z" "a:"$'\x4e' "a="$'\x4e' $'\x4e'"b" ; echo
+printf '%q|' $'\x4f' "a"$'\x4f' "a"$'\x4f'"z" "a:"$'\x4f' "a="$'\x4f' $'\x4f'"b" ; echo
+printf '%q|' $'\x50' "a"$'\x50' "a"$'\x50'"z" "a:"$'\x50' "a="$'\x50' $'\x50'"b" ; echo
+printf '%q|' $'\x51' "a"$'\x51' "a"$'\x51'"z" "a:"$'\x51' "a="$'\x51' $'\x51'"b" ; echo
+printf '%q|' $'\x52' "a"$'\x52' "a"$'\x52'"z" "a:"$'\x52' "a="$'\x52' $'\x52'"b" ; echo
+printf '%q|' $'\x53' "a"$'\x53' "a"$'\x53'"z" "a:"$'\x53' "a="$'\x53' $'\x53'"b" ; echo
+printf '%q|' $'\x54' "a"$'\x54' "a"$'\x54'"z" "a:"$'\x54' "a="$'\x54' $'\x54'"b" ; echo
+printf '%q|' $'\x55' "a"$'\x55' "a"$'\x55'"z" "a:"$'\x55' "a="$'\x55' $'\x55'"b" ; echo
+printf '%q|' $'\x56' "a"$'\x56' "a"$'\x56'"z" "a:"$'\x56' "a="$'\x56' $'\x56'"b" ; echo
+printf '%q|' $'\x57' "a"$'\x57' "a"$'\x57'"z" "a:"$'\x57' "a="$'\x57' $'\x57'"b" ; echo
+printf '%q|' $'\x58' "a"$'\x58' "a"$'\x58'"z" "a:"$'\x58' "a="$'\x58' $'\x58'"b" ; echo
+printf '%q|' $'\x59' "a"$'\x59' "a"$'\x59'"z" "a:"$'\x59' "a="$'\x59' $'\x59'"b" ; echo
+printf '%q|' $'\x5a' "a"$'\x5a' "a"$'\x5a'"z" "a:"$'\x5a' "a="$'\x5a' $'\x5a'"b" ; echo
+printf '%q|' $'\x5b' "a"$'\x5b' "a"$'\x5b'"z" "a:"$'\x5b' "a="$'\x5b' $'\x5b'"b" ; echo
+printf '%q|' $'\x5c' "a"$'\x5c' "a"$'\x5c'"z" "a:"$'\x5c' "a="$'\x5c' $'\x5c'"b" ; echo
+printf '%q|' $'\x5d' "a"$'\x5d' "a"$'\x5d'"z" "a:"$'\x5d' "a="$'\x5d' $'\x5d'"b" ; echo
+printf '%q|' $'\x5e' "a"$'\x5e' "a"$'\x5e'"z" "a:"$'\x5e' "a="$'\x5e' $'\x5e'"b" ; echo
+printf '%q|' $'\x5f' "a"$'\x5f' "a"$'\x5f'"z" "a:"$'\x5f' "a="$'\x5f' $'\x5f'"b" ; echo
+printf '%q|' $'\x60' "a"$'\x60' "a"$'\x60'"z" "a:"$'\x60' "a="$'\x60' $'\x60'"b" ; echo
+printf '%q|' $'\x61' "a"$'\x61' "a"$'\x61'"z" "a:"$'\x61' "a="$'\x61' $'\x61'"b" ; echo
+printf '%q|' $'\x62' "a"$'\x62' "a"$'\x62'"z" "a:"$'\x62' "a="$'\x62' $'\x62'"b" ; echo
+printf '%q|' $'\x63' "a"$'\x63' "a"$'\x63'"z" "a:"$'\x63' "a="$'\x63' $'\x63'"b" ; echo
+printf '%q|' $'\x64' "a"$'\x64' "a"$'\x64'"z" "a:"$'\x64' "a="$'\x64' $'\x64'"b" ; echo
+printf '%q|' $'\x65' "a"$'\x65' "a"$'\x65'"z" "a:"$'\x65' "a="$'\x65' $'\x65'"b" ; echo
+printf '%q|' $'\x66' "a"$'\x66' "a"$'\x66'"z" "a:"$'\x66' "a="$'\x66' $'\x66'"b" ; echo
+printf '%q|' $'\x67' "a"$'\x67' "a"$'\x67'"z" "a:"$'\x67' "a="$'\x67' $'\x67'"b" ; echo
+printf '%q|' $'\x68' "a"$'\x68' "a"$'\x68'"z" "a:"$'\x68' "a="$'\x68' $'\x68'"b" ; echo
+printf '%q|' $'\x69' "a"$'\x69' "a"$'\x69'"z" "a:"$'\x69' "a="$'\x69' $'\x69'"b" ; echo
+printf '%q|' $'\x6a' "a"$'\x6a' "a"$'\x6a'"z" "a:"$'\x6a' "a="$'\x6a' $'\x6a'"b" ; echo
+printf '%q|' $'\x6b' "a"$'\x6b' "a"$'\x6b'"z" "a:"$'\x6b' "a="$'\x6b' $'\x6b'"b" ; echo
+printf '%q|' $'\x6c' "a"$'\x6c' "a"$'\x6c'"z" "a:"$'\x6c' "a="$'\x6c' $'\x6c'"b" ; echo
+printf '%q|' $'\x6d' "a"$'\x6d' "a"$'\x6d'"z" "a:"$'\x6d' "a="$'\x6d' $'\x6d'"b" ; echo
+printf '%q|' $'\x6e' "a"$'\x6e' "a"$'\x6e'"z" "a:"$'\x6e' "a="$'\x6e' $'\x6e'"b" ; echo
+printf '%q|' $'\x6f' "a"$'\x6f' "a"$'\x6f'"z" "a:"$'\x6f' "a="$'\x6f' $'\x6f'"b" ; echo
+printf '%q|' $'\x70' "a"$'\x70' "a"$'\x70'"z" "a:"$'\x70' "a="$'\x70' $'\x70'"b" ; echo
+printf '%q|' $'\x71' "a"$'\x71' "a"$'\x71'"z" "a:"$'\x71' "a="$'\x71' $'\x71'"b" ; echo
+printf '%q|' $'\x72' "a"$'\x72' "a"$'\x72'"z" "a:"$'\x72' "a="$'\x72' $'\x72'"b" ; echo
+printf '%q|' $'\x73' "a"$'\x73' "a"$'\x73'"z" "a:"$'\x73' "a="$'\x73' $'\x73'"b" ; echo
+printf '%q|' $'\x74' "a"$'\x74' "a"$'\x74'"z" "a:"$'\x74' "a="$'\x74' $'\x74'"b" ; echo
+printf '%q|' $'\x75' "a"$'\x75' "a"$'\x75'"z" "a:"$'\x75' "a="$'\x75' $'\x75'"b" ; echo
+printf '%q|' $'\x76' "a"$'\x76' "a"$'\x76'"z" "a:"$'\x76' "a="$'\x76' $'\x76'"b" ; echo
+printf '%q|' $'\x77' "a"$'\x77' "a"$'\x77'"z" "a:"$'\x77' "a="$'\x77' $'\x77'"b" ; echo
+printf '%q|' $'\x78' "a"$'\x78' "a"$'\x78'"z" "a:"$'\x78' "a="$'\x78' $'\x78'"b" ; echo
+printf '%q|' $'\x79' "a"$'\x79' "a"$'\x79'"z" "a:"$'\x79' "a="$'\x79' $'\x79'"b" ; echo
+printf '%q|' $'\x7a' "a"$'\x7a' "a"$'\x7a'"z" "a:"$'\x7a' "a="$'\x7a' $'\x7a'"b" ; echo
+printf '%q|' $'\x7b' "a"$'\x7b' "a"$'\x7b'"z" "a:"$'\x7b' "a="$'\x7b' $'\x7b'"b" ; echo
+printf '%q|' $'\x7c' "a"$'\x7c' "a"$'\x7c'"z" "a:"$'\x7c' "a="$'\x7c' $'\x7c'"b" ; echo
+printf '%q|' $'\x7d' "a"$'\x7d' "a"$'\x7d'"z" "a:"$'\x7d' "a="$'\x7d' $'\x7d'"b" ; echo
+printf '%q|' $'\x7e' "a"$'\x7e' "a"$'\x7e'"z" "a:"$'\x7e' "a="$'\x7e' $'\x7e'"b" ; echo
+printf '%q|' $'\x7f' "a"$'\x7f' "a"$'\x7f'"z" "a:"$'\x7f' "a="$'\x7f' $'\x7f'"b" ; echo
+#--- printf integers %d
+printf '%d||' '0'; echo "rc=$?"
+printf '%d||' '7'; echo "rc=$?"
+printf '%d||' '-7'; echo "rc=$?"
+printf '%d||' '+7'; echo "rc=$?"
+printf '%d||' '010'; echo "rc=$?"
+printf '%d||' '0x10'; echo "rc=$?"
+printf '%d||' '0X1F'; echo "rc=$?"
+printf '%d||' '0b11'; echo "rc=$?"
+printf '%d||' '-0x10'; echo "rc=$?"
+printf '%d||' '1e3'; echo "rc=$?"
+printf '%d||' '9223372036854775807'; echo "rc=$?"
+printf '%d||' '9223372036854775808'; echo "rc=$?"
+printf '%d||' '-9223372036854775808'; echo "rc=$?"
+printf '%d||' '-9223372036854775809'; echo "rc=$?"
+printf '%d||' '18446744073709551615'; echo "rc=$?"
+printf '%d||' '18446744073709551616'; echo "rc=$?"
+printf '%d||' '0777'; echo "rc=$?"
+printf '%d||' '08'; echo "rc=$?"
+printf '%d||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%d||' '0x10000000000000000'; echo "rc=$?"
+printf '%d||' '	5'; echo "rc=$?"
+printf '%d||' '5	'; echo "rc=$?"
+printf '%d||' ''\''A'; echo "rc=$?"
+printf '%d||' '"A'; echo "rc=$?"
+printf '%d||' ''\''é'; echo "rc=$?"
+printf '%d||' ''\'''; echo "rc=$?"
+printf '%d||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %i
+printf '%i||' '0'; echo "rc=$?"
+printf '%i||' '7'; echo "rc=$?"
+printf '%i||' '-7'; echo "rc=$?"
+printf '%i||' '+7'; echo "rc=$?"
+printf '%i||' '010'; echo "rc=$?"
+printf '%i||' '0x10'; echo "rc=$?"
+printf '%i||' '0X1F'; echo "rc=$?"
+printf '%i||' '0b11'; echo "rc=$?"
+printf '%i||' '-0x10'; echo "rc=$?"
+printf '%i||' '1e3'; echo "rc=$?"
+printf '%i||' '9223372036854775807'; echo "rc=$?"
+printf '%i||' '9223372036854775808'; echo "rc=$?"
+printf '%i||' '-9223372036854775808'; echo "rc=$?"
+printf '%i||' '-9223372036854775809'; echo "rc=$?"
+printf '%i||' '18446744073709551615'; echo "rc=$?"
+printf '%i||' '18446744073709551616'; echo "rc=$?"
+printf '%i||' '0777'; echo "rc=$?"
+printf '%i||' '08'; echo "rc=$?"
+printf '%i||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%i||' '0x10000000000000000'; echo "rc=$?"
+printf '%i||' '	5'; echo "rc=$?"
+printf '%i||' '5	'; echo "rc=$?"
+printf '%i||' ''\''A'; echo "rc=$?"
+printf '%i||' '"A'; echo "rc=$?"
+printf '%i||' ''\''é'; echo "rc=$?"
+printf '%i||' ''\'''; echo "rc=$?"
+printf '%i||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %u
+printf '%u||' '0'; echo "rc=$?"
+printf '%u||' '7'; echo "rc=$?"
+printf '%u||' '-7'; echo "rc=$?"
+printf '%u||' '+7'; echo "rc=$?"
+printf '%u||' '010'; echo "rc=$?"
+printf '%u||' '0x10'; echo "rc=$?"
+printf '%u||' '0X1F'; echo "rc=$?"
+printf '%u||' '0b11'; echo "rc=$?"
+printf '%u||' '-0x10'; echo "rc=$?"
+printf '%u||' '1e3'; echo "rc=$?"
+printf '%u||' '9223372036854775807'; echo "rc=$?"
+printf '%u||' '9223372036854775808'; echo "rc=$?"
+printf '%u||' '-9223372036854775808'; echo "rc=$?"
+printf '%u||' '-9223372036854775809'; echo "rc=$?"
+printf '%u||' '18446744073709551615'; echo "rc=$?"
+printf '%u||' '18446744073709551616'; echo "rc=$?"
+printf '%u||' '0777'; echo "rc=$?"
+printf '%u||' '08'; echo "rc=$?"
+printf '%u||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%u||' '0x10000000000000000'; echo "rc=$?"
+printf '%u||' '	5'; echo "rc=$?"
+printf '%u||' '5	'; echo "rc=$?"
+printf '%u||' ''\''A'; echo "rc=$?"
+printf '%u||' '"A'; echo "rc=$?"
+printf '%u||' ''\''é'; echo "rc=$?"
+printf '%u||' ''\'''; echo "rc=$?"
+printf '%u||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %o
+printf '%o||' '0'; echo "rc=$?"
+printf '%o||' '7'; echo "rc=$?"
+printf '%o||' '-7'; echo "rc=$?"
+printf '%o||' '+7'; echo "rc=$?"
+printf '%o||' '010'; echo "rc=$?"
+printf '%o||' '0x10'; echo "rc=$?"
+printf '%o||' '0X1F'; echo "rc=$?"
+printf '%o||' '0b11'; echo "rc=$?"
+printf '%o||' '-0x10'; echo "rc=$?"
+printf '%o||' '1e3'; echo "rc=$?"
+printf '%o||' '9223372036854775807'; echo "rc=$?"
+printf '%o||' '9223372036854775808'; echo "rc=$?"
+printf '%o||' '-9223372036854775808'; echo "rc=$?"
+printf '%o||' '-9223372036854775809'; echo "rc=$?"
+printf '%o||' '18446744073709551615'; echo "rc=$?"
+printf '%o||' '18446744073709551616'; echo "rc=$?"
+printf '%o||' '0777'; echo "rc=$?"
+printf '%o||' '08'; echo "rc=$?"
+printf '%o||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%o||' '0x10000000000000000'; echo "rc=$?"
+printf '%o||' '	5'; echo "rc=$?"
+printf '%o||' '5	'; echo "rc=$?"
+printf '%o||' ''\''A'; echo "rc=$?"
+printf '%o||' '"A'; echo "rc=$?"
+printf '%o||' ''\''é'; echo "rc=$?"
+printf '%o||' ''\'''; echo "rc=$?"
+printf '%o||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %x
+printf '%x||' '0'; echo "rc=$?"
+printf '%x||' '7'; echo "rc=$?"
+printf '%x||' '-7'; echo "rc=$?"
+printf '%x||' '+7'; echo "rc=$?"
+printf '%x||' '010'; echo "rc=$?"
+printf '%x||' '0x10'; echo "rc=$?"
+printf '%x||' '0X1F'; echo "rc=$?"
+printf '%x||' '0b11'; echo "rc=$?"
+printf '%x||' '-0x10'; echo "rc=$?"
+printf '%x||' '1e3'; echo "rc=$?"
+printf '%x||' '9223372036854775807'; echo "rc=$?"
+printf '%x||' '9223372036854775808'; echo "rc=$?"
+printf '%x||' '-9223372036854775808'; echo "rc=$?"
+printf '%x||' '-9223372036854775809'; echo "rc=$?"
+printf '%x||' '18446744073709551615'; echo "rc=$?"
+printf '%x||' '18446744073709551616'; echo "rc=$?"
+printf '%x||' '0777'; echo "rc=$?"
+printf '%x||' '08'; echo "rc=$?"
+printf '%x||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%x||' '0x10000000000000000'; echo "rc=$?"
+printf '%x||' '	5'; echo "rc=$?"
+printf '%x||' '5	'; echo "rc=$?"
+printf '%x||' ''\''A'; echo "rc=$?"
+printf '%x||' '"A'; echo "rc=$?"
+printf '%x||' ''\''é'; echo "rc=$?"
+printf '%x||' ''\'''; echo "rc=$?"
+printf '%x||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %X
+printf '%X||' '0'; echo "rc=$?"
+printf '%X||' '7'; echo "rc=$?"
+printf '%X||' '-7'; echo "rc=$?"
+printf '%X||' '+7'; echo "rc=$?"
+printf '%X||' '010'; echo "rc=$?"
+printf '%X||' '0x10'; echo "rc=$?"
+printf '%X||' '0X1F'; echo "rc=$?"
+printf '%X||' '0b11'; echo "rc=$?"
+printf '%X||' '-0x10'; echo "rc=$?"
+printf '%X||' '1e3'; echo "rc=$?"
+printf '%X||' '9223372036854775807'; echo "rc=$?"
+printf '%X||' '9223372036854775808'; echo "rc=$?"
+printf '%X||' '-9223372036854775808'; echo "rc=$?"
+printf '%X||' '-9223372036854775809'; echo "rc=$?"
+printf '%X||' '18446744073709551615'; echo "rc=$?"
+printf '%X||' '18446744073709551616'; echo "rc=$?"
+printf '%X||' '0777'; echo "rc=$?"
+printf '%X||' '08'; echo "rc=$?"
+printf '%X||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%X||' '0x10000000000000000'; echo "rc=$?"
+printf '%X||' '	5'; echo "rc=$?"
+printf '%X||' '5	'; echo "rc=$?"
+printf '%X||' ''\''A'; echo "rc=$?"
+printf '%X||' '"A'; echo "rc=$?"
+printf '%X||' ''\''é'; echo "rc=$?"
+printf '%X||' ''\'''; echo "rc=$?"
+printf '%X||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %5d
+printf '%5d||' '0'; echo "rc=$?"
+printf '%5d||' '7'; echo "rc=$?"
+printf '%5d||' '-7'; echo "rc=$?"
+printf '%5d||' '+7'; echo "rc=$?"
+printf '%5d||' '010'; echo "rc=$?"
+printf '%5d||' '0x10'; echo "rc=$?"
+printf '%5d||' '0X1F'; echo "rc=$?"
+printf '%5d||' '0b11'; echo "rc=$?"
+printf '%5d||' '-0x10'; echo "rc=$?"
+printf '%5d||' '1e3'; echo "rc=$?"
+printf '%5d||' '9223372036854775807'; echo "rc=$?"
+printf '%5d||' '9223372036854775808'; echo "rc=$?"
+printf '%5d||' '-9223372036854775808'; echo "rc=$?"
+printf '%5d||' '-9223372036854775809'; echo "rc=$?"
+printf '%5d||' '18446744073709551615'; echo "rc=$?"
+printf '%5d||' '18446744073709551616'; echo "rc=$?"
+printf '%5d||' '0777'; echo "rc=$?"
+printf '%5d||' '08'; echo "rc=$?"
+printf '%5d||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%5d||' '0x10000000000000000'; echo "rc=$?"
+printf '%5d||' '	5'; echo "rc=$?"
+printf '%5d||' '5	'; echo "rc=$?"
+printf '%5d||' ''\''A'; echo "rc=$?"
+printf '%5d||' '"A'; echo "rc=$?"
+printf '%5d||' ''\''é'; echo "rc=$?"
+printf '%5d||' ''\'''; echo "rc=$?"
+printf '%5d||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %-5d|
+printf '%-5d||' '0'; echo "rc=$?"
+printf '%-5d||' '7'; echo "rc=$?"
+printf '%-5d||' '-7'; echo "rc=$?"
+printf '%-5d||' '+7'; echo "rc=$?"
+printf '%-5d||' '010'; echo "rc=$?"
+printf '%-5d||' '0x10'; echo "rc=$?"
+printf '%-5d||' '0X1F'; echo "rc=$?"
+printf '%-5d||' '0b11'; echo "rc=$?"
+printf '%-5d||' '-0x10'; echo "rc=$?"
+printf '%-5d||' '1e3'; echo "rc=$?"
+printf '%-5d||' '9223372036854775807'; echo "rc=$?"
+printf '%-5d||' '9223372036854775808'; echo "rc=$?"
+printf '%-5d||' '-9223372036854775808'; echo "rc=$?"
+printf '%-5d||' '-9223372036854775809'; echo "rc=$?"
+printf '%-5d||' '18446744073709551615'; echo "rc=$?"
+printf '%-5d||' '18446744073709551616'; echo "rc=$?"
+printf '%-5d||' '0777'; echo "rc=$?"
+printf '%-5d||' '08'; echo "rc=$?"
+printf '%-5d||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%-5d||' '0x10000000000000000'; echo "rc=$?"
+printf '%-5d||' '	5'; echo "rc=$?"
+printf '%-5d||' '5	'; echo "rc=$?"
+printf '%-5d||' ''\''A'; echo "rc=$?"
+printf '%-5d||' '"A'; echo "rc=$?"
+printf '%-5d||' ''\''é'; echo "rc=$?"
+printf '%-5d||' ''\'''; echo "rc=$?"
+printf '%-5d||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %05d
+printf '%05d||' '0'; echo "rc=$?"
+printf '%05d||' '7'; echo "rc=$?"
+printf '%05d||' '-7'; echo "rc=$?"
+printf '%05d||' '+7'; echo "rc=$?"
+printf '%05d||' '010'; echo "rc=$?"
+printf '%05d||' '0x10'; echo "rc=$?"
+printf '%05d||' '0X1F'; echo "rc=$?"
+printf '%05d||' '0b11'; echo "rc=$?"
+printf '%05d||' '-0x10'; echo "rc=$?"
+printf '%05d||' '1e3'; echo "rc=$?"
+printf '%05d||' '9223372036854775807'; echo "rc=$?"
+printf '%05d||' '9223372036854775808'; echo "rc=$?"
+printf '%05d||' '-9223372036854775808'; echo "rc=$?"
+printf '%05d||' '-9223372036854775809'; echo "rc=$?"
+printf '%05d||' '18446744073709551615'; echo "rc=$?"
+printf '%05d||' '18446744073709551616'; echo "rc=$?"
+printf '%05d||' '0777'; echo "rc=$?"
+printf '%05d||' '08'; echo "rc=$?"
+printf '%05d||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%05d||' '0x10000000000000000'; echo "rc=$?"
+printf '%05d||' '	5'; echo "rc=$?"
+printf '%05d||' '5	'; echo "rc=$?"
+printf '%05d||' ''\''A'; echo "rc=$?"
+printf '%05d||' '"A'; echo "rc=$?"
+printf '%05d||' ''\''é'; echo "rc=$?"
+printf '%05d||' ''\'''; echo "rc=$?"
+printf '%05d||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %+d
+printf '%+d||' '0'; echo "rc=$?"
+printf '%+d||' '7'; echo "rc=$?"
+printf '%+d||' '-7'; echo "rc=$?"
+printf '%+d||' '+7'; echo "rc=$?"
+printf '%+d||' '010'; echo "rc=$?"
+printf '%+d||' '0x10'; echo "rc=$?"
+printf '%+d||' '0X1F'; echo "rc=$?"
+printf '%+d||' '0b11'; echo "rc=$?"
+printf '%+d||' '-0x10'; echo "rc=$?"
+printf '%+d||' '1e3'; echo "rc=$?"
+printf '%+d||' '9223372036854775807'; echo "rc=$?"
+printf '%+d||' '9223372036854775808'; echo "rc=$?"
+printf '%+d||' '-9223372036854775808'; echo "rc=$?"
+printf '%+d||' '-9223372036854775809'; echo "rc=$?"
+printf '%+d||' '18446744073709551615'; echo "rc=$?"
+printf '%+d||' '18446744073709551616'; echo "rc=$?"
+printf '%+d||' '0777'; echo "rc=$?"
+printf '%+d||' '08'; echo "rc=$?"
+printf '%+d||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%+d||' '0x10000000000000000'; echo "rc=$?"
+printf '%+d||' '	5'; echo "rc=$?"
+printf '%+d||' '5	'; echo "rc=$?"
+printf '%+d||' ''\''A'; echo "rc=$?"
+printf '%+d||' '"A'; echo "rc=$?"
+printf '%+d||' ''\''é'; echo "rc=$?"
+printf '%+d||' ''\'''; echo "rc=$?"
+printf '%+d||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %.3d
+printf '%.3d||' '0'; echo "rc=$?"
+printf '%.3d||' '7'; echo "rc=$?"
+printf '%.3d||' '-7'; echo "rc=$?"
+printf '%.3d||' '+7'; echo "rc=$?"
+printf '%.3d||' '010'; echo "rc=$?"
+printf '%.3d||' '0x10'; echo "rc=$?"
+printf '%.3d||' '0X1F'; echo "rc=$?"
+printf '%.3d||' '0b11'; echo "rc=$?"
+printf '%.3d||' '-0x10'; echo "rc=$?"
+printf '%.3d||' '1e3'; echo "rc=$?"
+printf '%.3d||' '9223372036854775807'; echo "rc=$?"
+printf '%.3d||' '9223372036854775808'; echo "rc=$?"
+printf '%.3d||' '-9223372036854775808'; echo "rc=$?"
+printf '%.3d||' '-9223372036854775809'; echo "rc=$?"
+printf '%.3d||' '18446744073709551615'; echo "rc=$?"
+printf '%.3d||' '18446744073709551616'; echo "rc=$?"
+printf '%.3d||' '0777'; echo "rc=$?"
+printf '%.3d||' '08'; echo "rc=$?"
+printf '%.3d||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%.3d||' '0x10000000000000000'; echo "rc=$?"
+printf '%.3d||' '	5'; echo "rc=$?"
+printf '%.3d||' '5	'; echo "rc=$?"
+printf '%.3d||' ''\''A'; echo "rc=$?"
+printf '%.3d||' '"A'; echo "rc=$?"
+printf '%.3d||' ''\''é'; echo "rc=$?"
+printf '%.3d||' ''\'''; echo "rc=$?"
+printf '%.3d||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %#o
+printf '%#o||' '0'; echo "rc=$?"
+printf '%#o||' '7'; echo "rc=$?"
+printf '%#o||' '-7'; echo "rc=$?"
+printf '%#o||' '+7'; echo "rc=$?"
+printf '%#o||' '010'; echo "rc=$?"
+printf '%#o||' '0x10'; echo "rc=$?"
+printf '%#o||' '0X1F'; echo "rc=$?"
+printf '%#o||' '0b11'; echo "rc=$?"
+printf '%#o||' '-0x10'; echo "rc=$?"
+printf '%#o||' '1e3'; echo "rc=$?"
+printf '%#o||' '9223372036854775807'; echo "rc=$?"
+printf '%#o||' '9223372036854775808'; echo "rc=$?"
+printf '%#o||' '-9223372036854775808'; echo "rc=$?"
+printf '%#o||' '-9223372036854775809'; echo "rc=$?"
+printf '%#o||' '18446744073709551615'; echo "rc=$?"
+printf '%#o||' '18446744073709551616'; echo "rc=$?"
+printf '%#o||' '0777'; echo "rc=$?"
+printf '%#o||' '08'; echo "rc=$?"
+printf '%#o||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%#o||' '0x10000000000000000'; echo "rc=$?"
+printf '%#o||' '	5'; echo "rc=$?"
+printf '%#o||' '5	'; echo "rc=$?"
+printf '%#o||' ''\''A'; echo "rc=$?"
+printf '%#o||' '"A'; echo "rc=$?"
+printf '%#o||' ''\''é'; echo "rc=$?"
+printf '%#o||' ''\'''; echo "rc=$?"
+printf '%#o||' ''\'''\'''; echo "rc=$?"
+#--- printf integers %#x
+printf '%#x||' '0'; echo "rc=$?"
+printf '%#x||' '7'; echo "rc=$?"
+printf '%#x||' '-7'; echo "rc=$?"
+printf '%#x||' '+7'; echo "rc=$?"
+printf '%#x||' '010'; echo "rc=$?"
+printf '%#x||' '0x10'; echo "rc=$?"
+printf '%#x||' '0X1F'; echo "rc=$?"
+printf '%#x||' '0b11'; echo "rc=$?"
+printf '%#x||' '-0x10'; echo "rc=$?"
+printf '%#x||' '1e3'; echo "rc=$?"
+printf '%#x||' '9223372036854775807'; echo "rc=$?"
+printf '%#x||' '9223372036854775808'; echo "rc=$?"
+printf '%#x||' '-9223372036854775808'; echo "rc=$?"
+printf '%#x||' '-9223372036854775809'; echo "rc=$?"
+printf '%#x||' '18446744073709551615'; echo "rc=$?"
+printf '%#x||' '18446744073709551616'; echo "rc=$?"
+printf '%#x||' '0777'; echo "rc=$?"
+printf '%#x||' '08'; echo "rc=$?"
+printf '%#x||' '0xffffffffffffffff'; echo "rc=$?"
+printf '%#x||' '0x10000000000000000'; echo "rc=$?"
+printf '%#x||' '	5'; echo "rc=$?"
+printf '%#x||' '5	'; echo "rc=$?"
+printf '%#x||' ''\''A'; echo "rc=$?"
+printf '%#x||' '"A'; echo "rc=$?"
+printf '%#x||' ''\''é'; echo "rc=$?"
+printf '%#x||' ''\'''; echo "rc=$?"
+printf '%#x||' ''\'''\'''; echo "rc=$?"
+#--- printf floats %f
+printf '%f||' 0; echo "rc=$?"
+printf '%f||' -0; echo "rc=$?"
+printf '%f||' 1; echo "rc=$?"
+printf '%f||' 0.5; echo "rc=$?"
+printf '%f||' 1.5; echo "rc=$?"
+printf '%f||' 2.5; echo "rc=$?"
+printf '%f||' 3.5; echo "rc=$?"
+printf '%f||' 1e10; echo "rc=$?"
+printf '%f||' 1e-10; echo "rc=$?"
+printf '%f||' 123456789.123456789; echo "rc=$?"
+printf '%f||' 0.1; echo "rc=$?"
+printf '%f||' 0.3; echo "rc=$?"
+printf '%f||' 100; echo "rc=$?"
+printf '%f||' 1e100; echo "rc=$?"
+printf '%f||' 1e-100; echo "rc=$?"
+printf '%f||' 12345.6789; echo "rc=$?"
+printf '%f||' 0.000123456; echo "rc=$?"
+printf '%f||' 99999.95; echo "rc=$?"
+printf '%f||' 999999.5; echo "rc=$?"
+printf '%f||' 0.99999995; echo "rc=$?"
+printf '%f||' 1e4932; echo "rc=$?"
+printf '%f||' 3.14159265358979323846; echo "rc=$?"
+printf '%f||' 0x1.8p1; echo "rc=$?"
+printf '%f||' nan; echo "rc=$?"
+printf '%f||' -inf; echo "rc=$?"
+printf '%f||' inf; echo "rc=$?"
+printf '%f||' .5; echo "rc=$?"
+printf '%f||' 5.; echo "rc=$?"
+printf '%f||' 1e+3; echo "rc=$?"
+printf '%f||' 1E3; echo "rc=$?"
+#--- printf floats %.0f
+printf '%.0f||' 0; echo "rc=$?"
+printf '%.0f||' -0; echo "rc=$?"
+printf '%.0f||' 1; echo "rc=$?"
+printf '%.0f||' 0.5; echo "rc=$?"
+printf '%.0f||' 1.5; echo "rc=$?"
+printf '%.0f||' 2.5; echo "rc=$?"
+printf '%.0f||' 3.5; echo "rc=$?"
+printf '%.0f||' 1e10; echo "rc=$?"
+printf '%.0f||' 1e-10; echo "rc=$?"
+printf '%.0f||' 123456789.123456789; echo "rc=$?"
+printf '%.0f||' 0.1; echo "rc=$?"
+printf '%.0f||' 0.3; echo "rc=$?"
+printf '%.0f||' 100; echo "rc=$?"
+printf '%.0f||' 1e100; echo "rc=$?"
+printf '%.0f||' 1e-100; echo "rc=$?"
+printf '%.0f||' 12345.6789; echo "rc=$?"
+printf '%.0f||' 0.000123456; echo "rc=$?"
+printf '%.0f||' 99999.95; echo "rc=$?"
+printf '%.0f||' 999999.5; echo "rc=$?"
+printf '%.0f||' 0.99999995; echo "rc=$?"
+printf '%.0f||' 1e4932; echo "rc=$?"
+printf '%.0f||' 3.14159265358979323846; echo "rc=$?"
+printf '%.0f||' 0x1.8p1; echo "rc=$?"
+printf '%.0f||' nan; echo "rc=$?"
+printf '%.0f||' -inf; echo "rc=$?"
+printf '%.0f||' inf; echo "rc=$?"
+printf '%.0f||' .5; echo "rc=$?"
+printf '%.0f||' 5.; echo "rc=$?"
+printf '%.0f||' 1e+3; echo "rc=$?"
+printf '%.0f||' 1E3; echo "rc=$?"
+#--- printf floats %.1f
+printf '%.1f||' 0; echo "rc=$?"
+printf '%.1f||' -0; echo "rc=$?"
+printf '%.1f||' 1; echo "rc=$?"
+printf '%.1f||' 0.5; echo "rc=$?"
+printf '%.1f||' 1.5; echo "rc=$?"
+printf '%.1f||' 2.5; echo "rc=$?"
+printf '%.1f||' 3.5; echo "rc=$?"
+printf '%.1f||' 1e10; echo "rc=$?"
+printf '%.1f||' 1e-10; echo "rc=$?"
+printf '%.1f||' 123456789.123456789; echo "rc=$?"
+printf '%.1f||' 0.1; echo "rc=$?"
+printf '%.1f||' 0.3; echo "rc=$?"
+printf '%.1f||' 100; echo "rc=$?"
+printf '%.1f||' 1e100; echo "rc=$?"
+printf '%.1f||' 1e-100; echo "rc=$?"
+printf '%.1f||' 12345.6789; echo "rc=$?"
+printf '%.1f||' 0.000123456; echo "rc=$?"
+printf '%.1f||' 99999.95; echo "rc=$?"
+printf '%.1f||' 999999.5; echo "rc=$?"
+printf '%.1f||' 0.99999995; echo "rc=$?"
+printf '%.1f||' 1e4932; echo "rc=$?"
+printf '%.1f||' 3.14159265358979323846; echo "rc=$?"
+printf '%.1f||' 0x1.8p1; echo "rc=$?"
+printf '%.1f||' nan; echo "rc=$?"
+printf '%.1f||' -inf; echo "rc=$?"
+printf '%.1f||' inf; echo "rc=$?"
+printf '%.1f||' .5; echo "rc=$?"
+printf '%.1f||' 5.; echo "rc=$?"
+printf '%.1f||' 1e+3; echo "rc=$?"
+printf '%.1f||' 1E3; echo "rc=$?"
+#--- printf floats %.10f
+printf '%.10f||' 0; echo "rc=$?"
+printf '%.10f||' -0; echo "rc=$?"
+printf '%.10f||' 1; echo "rc=$?"
+printf '%.10f||' 0.5; echo "rc=$?"
+printf '%.10f||' 1.5; echo "rc=$?"
+printf '%.10f||' 2.5; echo "rc=$?"
+printf '%.10f||' 3.5; echo "rc=$?"
+printf '%.10f||' 1e10; echo "rc=$?"
+printf '%.10f||' 1e-10; echo "rc=$?"
+printf '%.10f||' 123456789.123456789; echo "rc=$?"
+printf '%.10f||' 0.1; echo "rc=$?"
+printf '%.10f||' 0.3; echo "rc=$?"
+printf '%.10f||' 100; echo "rc=$?"
+printf '%.10f||' 1e100; echo "rc=$?"
+printf '%.10f||' 1e-100; echo "rc=$?"
+printf '%.10f||' 12345.6789; echo "rc=$?"
+printf '%.10f||' 0.000123456; echo "rc=$?"
+printf '%.10f||' 99999.95; echo "rc=$?"
+printf '%.10f||' 999999.5; echo "rc=$?"
+printf '%.10f||' 0.99999995; echo "rc=$?"
+printf '%.10f||' 1e4932; echo "rc=$?"
+printf '%.10f||' 3.14159265358979323846; echo "rc=$?"
+printf '%.10f||' 0x1.8p1; echo "rc=$?"
+printf '%.10f||' nan; echo "rc=$?"
+printf '%.10f||' -inf; echo "rc=$?"
+printf '%.10f||' inf; echo "rc=$?"
+printf '%.10f||' .5; echo "rc=$?"
+printf '%.10f||' 5.; echo "rc=$?"
+printf '%.10f||' 1e+3; echo "rc=$?"
+printf '%.10f||' 1E3; echo "rc=$?"
+#--- printf floats %e
+printf '%e||' 0; echo "rc=$?"
+printf '%e||' -0; echo "rc=$?"
+printf '%e||' 1; echo "rc=$?"
+printf '%e||' 0.5; echo "rc=$?"
+printf '%e||' 1.5; echo "rc=$?"
+printf '%e||' 2.5; echo "rc=$?"
+printf '%e||' 3.5; echo "rc=$?"
+printf '%e||' 1e10; echo "rc=$?"
+printf '%e||' 1e-10; echo "rc=$?"
+printf '%e||' 123456789.123456789; echo "rc=$?"
+printf '%e||' 0.1; echo "rc=$?"
+printf '%e||' 0.3; echo "rc=$?"
+printf '%e||' 100; echo "rc=$?"
+printf '%e||' 1e100; echo "rc=$?"
+printf '%e||' 1e-100; echo "rc=$?"
+printf '%e||' 12345.6789; echo "rc=$?"
+printf '%e||' 0.000123456; echo "rc=$?"
+printf '%e||' 99999.95; echo "rc=$?"
+printf '%e||' 999999.5; echo "rc=$?"
+printf '%e||' 0.99999995; echo "rc=$?"
+printf '%e||' 1e4932; echo "rc=$?"
+printf '%e||' 3.14159265358979323846; echo "rc=$?"
+printf '%e||' 0x1.8p1; echo "rc=$?"
+printf '%e||' nan; echo "rc=$?"
+printf '%e||' -inf; echo "rc=$?"
+printf '%e||' inf; echo "rc=$?"
+printf '%e||' .5; echo "rc=$?"
+printf '%e||' 5.; echo "rc=$?"
+printf '%e||' 1e+3; echo "rc=$?"
+printf '%e||' 1E3; echo "rc=$?"
+#--- printf floats %.0e
+printf '%.0e||' 0; echo "rc=$?"
+printf '%.0e||' -0; echo "rc=$?"
+printf '%.0e||' 1; echo "rc=$?"
+printf '%.0e||' 0.5; echo "rc=$?"
+printf '%.0e||' 1.5; echo "rc=$?"
+printf '%.0e||' 2.5; echo "rc=$?"
+printf '%.0e||' 3.5; echo "rc=$?"
+printf '%.0e||' 1e10; echo "rc=$?"
+printf '%.0e||' 1e-10; echo "rc=$?"
+printf '%.0e||' 123456789.123456789; echo "rc=$?"
+printf '%.0e||' 0.1; echo "rc=$?"
+printf '%.0e||' 0.3; echo "rc=$?"
+printf '%.0e||' 100; echo "rc=$?"
+printf '%.0e||' 1e100; echo "rc=$?"
+printf '%.0e||' 1e-100; echo "rc=$?"
+printf '%.0e||' 12345.6789; echo "rc=$?"
+printf '%.0e||' 0.000123456; echo "rc=$?"
+printf '%.0e||' 99999.95; echo "rc=$?"
+printf '%.0e||' 999999.5; echo "rc=$?"
+printf '%.0e||' 0.99999995; echo "rc=$?"
+printf '%.0e||' 1e4932; echo "rc=$?"
+printf '%.0e||' 3.14159265358979323846; echo "rc=$?"
+printf '%.0e||' 0x1.8p1; echo "rc=$?"
+printf '%.0e||' nan; echo "rc=$?"
+printf '%.0e||' -inf; echo "rc=$?"
+printf '%.0e||' inf; echo "rc=$?"
+printf '%.0e||' .5; echo "rc=$?"
+printf '%.0e||' 5.; echo "rc=$?"
+printf '%.0e||' 1e+3; echo "rc=$?"
+printf '%.0e||' 1E3; echo "rc=$?"
+#--- printf floats %.3E
+printf '%.3E||' 0; echo "rc=$?"
+printf '%.3E||' -0; echo "rc=$?"
+printf '%.3E||' 1; echo "rc=$?"
+printf '%.3E||' 0.5; echo "rc=$?"
+printf '%.3E||' 1.5; echo "rc=$?"
+printf '%.3E||' 2.5; echo "rc=$?"
+printf '%.3E||' 3.5; echo "rc=$?"
+printf '%.3E||' 1e10; echo "rc=$?"
+printf '%.3E||' 1e-10; echo "rc=$?"
+printf '%.3E||' 123456789.123456789; echo "rc=$?"
+printf '%.3E||' 0.1; echo "rc=$?"
+printf '%.3E||' 0.3; echo "rc=$?"
+printf '%.3E||' 100; echo "rc=$?"
+printf '%.3E||' 1e100; echo "rc=$?"
+printf '%.3E||' 1e-100; echo "rc=$?"
+printf '%.3E||' 12345.6789; echo "rc=$?"
+printf '%.3E||' 0.000123456; echo "rc=$?"
+printf '%.3E||' 99999.95; echo "rc=$?"
+printf '%.3E||' 999999.5; echo "rc=$?"
+printf '%.3E||' 0.99999995; echo "rc=$?"
+printf '%.3E||' 1e4932; echo "rc=$?"
+printf '%.3E||' 3.14159265358979323846; echo "rc=$?"
+printf '%.3E||' 0x1.8p1; echo "rc=$?"
+printf '%.3E||' nan; echo "rc=$?"
+printf '%.3E||' -inf; echo "rc=$?"
+printf '%.3E||' inf; echo "rc=$?"
+printf '%.3E||' .5; echo "rc=$?"
+printf '%.3E||' 5.; echo "rc=$?"
+printf '%.3E||' 1e+3; echo "rc=$?"
+printf '%.3E||' 1E3; echo "rc=$?"
+#--- printf floats %g
+printf '%g||' 0; echo "rc=$?"
+printf '%g||' -0; echo "rc=$?"
+printf '%g||' 1; echo "rc=$?"
+printf '%g||' 0.5; echo "rc=$?"
+printf '%g||' 1.5; echo "rc=$?"
+printf '%g||' 2.5; echo "rc=$?"
+printf '%g||' 3.5; echo "rc=$?"
+printf '%g||' 1e10; echo "rc=$?"
+printf '%g||' 1e-10; echo "rc=$?"
+printf '%g||' 123456789.123456789; echo "rc=$?"
+printf '%g||' 0.1; echo "rc=$?"
+printf '%g||' 0.3; echo "rc=$?"
+printf '%g||' 100; echo "rc=$?"
+printf '%g||' 1e100; echo "rc=$?"
+printf '%g||' 1e-100; echo "rc=$?"
+printf '%g||' 12345.6789; echo "rc=$?"
+printf '%g||' 0.000123456; echo "rc=$?"
+printf '%g||' 99999.95; echo "rc=$?"
+printf '%g||' 999999.5; echo "rc=$?"
+printf '%g||' 0.99999995; echo "rc=$?"
+printf '%g||' 1e4932; echo "rc=$?"
+printf '%g||' 3.14159265358979323846; echo "rc=$?"
+printf '%g||' 0x1.8p1; echo "rc=$?"
+printf '%g||' nan; echo "rc=$?"
+printf '%g||' -inf; echo "rc=$?"
+printf '%g||' inf; echo "rc=$?"
+printf '%g||' .5; echo "rc=$?"
+printf '%g||' 5.; echo "rc=$?"
+printf '%g||' 1e+3; echo "rc=$?"
+printf '%g||' 1E3; echo "rc=$?"
+#--- printf floats %.3g
+printf '%.3g||' 0; echo "rc=$?"
+printf '%.3g||' -0; echo "rc=$?"
+printf '%.3g||' 1; echo "rc=$?"
+printf '%.3g||' 0.5; echo "rc=$?"
+printf '%.3g||' 1.5; echo "rc=$?"
+printf '%.3g||' 2.5; echo "rc=$?"
+printf '%.3g||' 3.5; echo "rc=$?"
+printf '%.3g||' 1e10; echo "rc=$?"
+printf '%.3g||' 1e-10; echo "rc=$?"
+printf '%.3g||' 123456789.123456789; echo "rc=$?"
+printf '%.3g||' 0.1; echo "rc=$?"
+printf '%.3g||' 0.3; echo "rc=$?"
+printf '%.3g||' 100; echo "rc=$?"
+printf '%.3g||' 1e100; echo "rc=$?"
+printf '%.3g||' 1e-100; echo "rc=$?"
+printf '%.3g||' 12345.6789; echo "rc=$?"
+printf '%.3g||' 0.000123456; echo "rc=$?"
+printf '%.3g||' 99999.95; echo "rc=$?"
+printf '%.3g||' 999999.5; echo "rc=$?"
+printf '%.3g||' 0.99999995; echo "rc=$?"
+printf '%.3g||' 1e4932; echo "rc=$?"
+printf '%.3g||' 3.14159265358979323846; echo "rc=$?"
+printf '%.3g||' 0x1.8p1; echo "rc=$?"
+printf '%.3g||' nan; echo "rc=$?"
+printf '%.3g||' -inf; echo "rc=$?"
+printf '%.3g||' inf; echo "rc=$?"
+printf '%.3g||' .5; echo "rc=$?"
+printf '%.3g||' 5.; echo "rc=$?"
+printf '%.3g||' 1e+3; echo "rc=$?"
+printf '%.3g||' 1E3; echo "rc=$?"
+#--- printf floats %.10g
+printf '%.10g||' 0; echo "rc=$?"
+printf '%.10g||' -0; echo "rc=$?"
+printf '%.10g||' 1; echo "rc=$?"
+printf '%.10g||' 0.5; echo "rc=$?"
+printf '%.10g||' 1.5; echo "rc=$?"
+printf '%.10g||' 2.5; echo "rc=$?"
+printf '%.10g||' 3.5; echo "rc=$?"
+printf '%.10g||' 1e10; echo "rc=$?"
+printf '%.10g||' 1e-10; echo "rc=$?"
+printf '%.10g||' 123456789.123456789; echo "rc=$?"
+printf '%.10g||' 0.1; echo "rc=$?"
+printf '%.10g||' 0.3; echo "rc=$?"
+printf '%.10g||' 100; echo "rc=$?"
+printf '%.10g||' 1e100; echo "rc=$?"
+printf '%.10g||' 1e-100; echo "rc=$?"
+printf '%.10g||' 12345.6789; echo "rc=$?"
+printf '%.10g||' 0.000123456; echo "rc=$?"
+printf '%.10g||' 99999.95; echo "rc=$?"
+printf '%.10g||' 999999.5; echo "rc=$?"
+printf '%.10g||' 0.99999995; echo "rc=$?"
+printf '%.10g||' 1e4932; echo "rc=$?"
+printf '%.10g||' 3.14159265358979323846; echo "rc=$?"
+printf '%.10g||' 0x1.8p1; echo "rc=$?"
+printf '%.10g||' nan; echo "rc=$?"
+printf '%.10g||' -inf; echo "rc=$?"
+printf '%.10g||' inf; echo "rc=$?"
+printf '%.10g||' .5; echo "rc=$?"
+printf '%.10g||' 5.; echo "rc=$?"
+printf '%.10g||' 1e+3; echo "rc=$?"
+printf '%.10g||' 1E3; echo "rc=$?"
+#--- printf floats %#g
+printf '%#g||' 0; echo "rc=$?"
+printf '%#g||' -0; echo "rc=$?"
+printf '%#g||' 1; echo "rc=$?"
+printf '%#g||' 0.5; echo "rc=$?"
+printf '%#g||' 1.5; echo "rc=$?"
+printf '%#g||' 2.5; echo "rc=$?"
+printf '%#g||' 3.5; echo "rc=$?"
+printf '%#g||' 1e10; echo "rc=$?"
+printf '%#g||' 1e-10; echo "rc=$?"
+printf '%#g||' 123456789.123456789; echo "rc=$?"
+printf '%#g||' 0.1; echo "rc=$?"
+printf '%#g||' 0.3; echo "rc=$?"
+printf '%#g||' 100; echo "rc=$?"
+printf '%#g||' 1e100; echo "rc=$?"
+printf '%#g||' 1e-100; echo "rc=$?"
+printf '%#g||' 12345.6789; echo "rc=$?"
+printf '%#g||' 0.000123456; echo "rc=$?"
+printf '%#g||' 99999.95; echo "rc=$?"
+printf '%#g||' 999999.5; echo "rc=$?"
+printf '%#g||' 0.99999995; echo "rc=$?"
+printf '%#g||' 1e4932; echo "rc=$?"
+printf '%#g||' 3.14159265358979323846; echo "rc=$?"
+printf '%#g||' 0x1.8p1; echo "rc=$?"
+printf '%#g||' nan; echo "rc=$?"
+printf '%#g||' -inf; echo "rc=$?"
+printf '%#g||' inf; echo "rc=$?"
+printf '%#g||' .5; echo "rc=$?"
+printf '%#g||' 5.; echo "rc=$?"
+printf '%#g||' 1e+3; echo "rc=$?"
+printf '%#g||' 1E3; echo "rc=$?"
+#--- printf floats %G
+printf '%G||' 0; echo "rc=$?"
+printf '%G||' -0; echo "rc=$?"
+printf '%G||' 1; echo "rc=$?"
+printf '%G||' 0.5; echo "rc=$?"
+printf '%G||' 1.5; echo "rc=$?"
+printf '%G||' 2.5; echo "rc=$?"
+printf '%G||' 3.5; echo "rc=$?"
+printf '%G||' 1e10; echo "rc=$?"
+printf '%G||' 1e-10; echo "rc=$?"
+printf '%G||' 123456789.123456789; echo "rc=$?"
+printf '%G||' 0.1; echo "rc=$?"
+printf '%G||' 0.3; echo "rc=$?"
+printf '%G||' 100; echo "rc=$?"
+printf '%G||' 1e100; echo "rc=$?"
+printf '%G||' 1e-100; echo "rc=$?"
+printf '%G||' 12345.6789; echo "rc=$?"
+printf '%G||' 0.000123456; echo "rc=$?"
+printf '%G||' 99999.95; echo "rc=$?"
+printf '%G||' 999999.5; echo "rc=$?"
+printf '%G||' 0.99999995; echo "rc=$?"
+printf '%G||' 1e4932; echo "rc=$?"
+printf '%G||' 3.14159265358979323846; echo "rc=$?"
+printf '%G||' 0x1.8p1; echo "rc=$?"
+printf '%G||' nan; echo "rc=$?"
+printf '%G||' -inf; echo "rc=$?"
+printf '%G||' inf; echo "rc=$?"
+printf '%G||' .5; echo "rc=$?"
+printf '%G||' 5.; echo "rc=$?"
+printf '%G||' 1e+3; echo "rc=$?"
+printf '%G||' 1E3; echo "rc=$?"
+#--- printf floats %a
+printf '%a||' 0; echo "rc=$?"
+printf '%a||' -0; echo "rc=$?"
+printf '%a||' 1; echo "rc=$?"
+printf '%a||' 0.5; echo "rc=$?"
+printf '%a||' 1.5; echo "rc=$?"
+printf '%a||' 2.5; echo "rc=$?"
+printf '%a||' 3.5; echo "rc=$?"
+printf '%a||' 1e10; echo "rc=$?"
+printf '%a||' 1e-10; echo "rc=$?"
+printf '%a||' 123456789.123456789; echo "rc=$?"
+printf '%a||' 0.1; echo "rc=$?"
+printf '%a||' 0.3; echo "rc=$?"
+printf '%a||' 100; echo "rc=$?"
+printf '%a||' 1e100; echo "rc=$?"
+printf '%a||' 1e-100; echo "rc=$?"
+printf '%a||' 12345.6789; echo "rc=$?"
+printf '%a||' 0.000123456; echo "rc=$?"
+printf '%a||' 99999.95; echo "rc=$?"
+printf '%a||' 999999.5; echo "rc=$?"
+printf '%a||' 0.99999995; echo "rc=$?"
+printf '%a||' 1e4932; echo "rc=$?"
+printf '%a||' 3.14159265358979323846; echo "rc=$?"
+printf '%a||' 0x1.8p1; echo "rc=$?"
+printf '%a||' nan; echo "rc=$?"
+printf '%a||' -inf; echo "rc=$?"
+printf '%a||' inf; echo "rc=$?"
+printf '%a||' .5; echo "rc=$?"
+printf '%a||' 5.; echo "rc=$?"
+printf '%a||' 1e+3; echo "rc=$?"
+printf '%a||' 1E3; echo "rc=$?"
+#--- printf floats %.2a
+printf '%.2a||' 0; echo "rc=$?"
+printf '%.2a||' -0; echo "rc=$?"
+printf '%.2a||' 1; echo "rc=$?"
+printf '%.2a||' 0.5; echo "rc=$?"
+printf '%.2a||' 1.5; echo "rc=$?"
+printf '%.2a||' 2.5; echo "rc=$?"
+printf '%.2a||' 3.5; echo "rc=$?"
+printf '%.2a||' 1e10; echo "rc=$?"
+printf '%.2a||' 1e-10; echo "rc=$?"
+printf '%.2a||' 123456789.123456789; echo "rc=$?"
+printf '%.2a||' 0.1; echo "rc=$?"
+printf '%.2a||' 0.3; echo "rc=$?"
+printf '%.2a||' 100; echo "rc=$?"
+printf '%.2a||' 1e100; echo "rc=$?"
+printf '%.2a||' 1e-100; echo "rc=$?"
+printf '%.2a||' 12345.6789; echo "rc=$?"
+printf '%.2a||' 0.000123456; echo "rc=$?"
+printf '%.2a||' 99999.95; echo "rc=$?"
+printf '%.2a||' 999999.5; echo "rc=$?"
+printf '%.2a||' 0.99999995; echo "rc=$?"
+printf '%.2a||' 1e4932; echo "rc=$?"
+printf '%.2a||' 3.14159265358979323846; echo "rc=$?"
+printf '%.2a||' 0x1.8p1; echo "rc=$?"
+printf '%.2a||' nan; echo "rc=$?"
+printf '%.2a||' -inf; echo "rc=$?"
+printf '%.2a||' inf; echo "rc=$?"
+printf '%.2a||' .5; echo "rc=$?"
+printf '%.2a||' 5.; echo "rc=$?"
+printf '%.2a||' 1e+3; echo "rc=$?"
+printf '%.2a||' 1E3; echo "rc=$?"
+#--- printf floats %10.3f
+printf '%10.3f||' 0; echo "rc=$?"
+printf '%10.3f||' -0; echo "rc=$?"
+printf '%10.3f||' 1; echo "rc=$?"
+printf '%10.3f||' 0.5; echo "rc=$?"
+printf '%10.3f||' 1.5; echo "rc=$?"
+printf '%10.3f||' 2.5; echo "rc=$?"
+printf '%10.3f||' 3.5; echo "rc=$?"
+printf '%10.3f||' 1e10; echo "rc=$?"
+printf '%10.3f||' 1e-10; echo "rc=$?"
+printf '%10.3f||' 123456789.123456789; echo "rc=$?"
+printf '%10.3f||' 0.1; echo "rc=$?"
+printf '%10.3f||' 0.3; echo "rc=$?"
+printf '%10.3f||' 100; echo "rc=$?"
+printf '%10.3f||' 1e100; echo "rc=$?"
+printf '%10.3f||' 1e-100; echo "rc=$?"
+printf '%10.3f||' 12345.6789; echo "rc=$?"
+printf '%10.3f||' 0.000123456; echo "rc=$?"
+printf '%10.3f||' 99999.95; echo "rc=$?"
+printf '%10.3f||' 999999.5; echo "rc=$?"
+printf '%10.3f||' 0.99999995; echo "rc=$?"
+printf '%10.3f||' 1e4932; echo "rc=$?"
+printf '%10.3f||' 3.14159265358979323846; echo "rc=$?"
+printf '%10.3f||' 0x1.8p1; echo "rc=$?"
+printf '%10.3f||' nan; echo "rc=$?"
+printf '%10.3f||' -inf; echo "rc=$?"
+printf '%10.3f||' inf; echo "rc=$?"
+printf '%10.3f||' .5; echo "rc=$?"
+printf '%10.3f||' 5.; echo "rc=$?"
+printf '%10.3f||' 1e+3; echo "rc=$?"
+printf '%10.3f||' 1E3; echo "rc=$?"
+#--- printf floats %-10.3f|
+printf '%-10.3f||' 0; echo "rc=$?"
+printf '%-10.3f||' -0; echo "rc=$?"
+printf '%-10.3f||' 1; echo "rc=$?"
+printf '%-10.3f||' 0.5; echo "rc=$?"
+printf '%-10.3f||' 1.5; echo "rc=$?"
+printf '%-10.3f||' 2.5; echo "rc=$?"
+printf '%-10.3f||' 3.5; echo "rc=$?"
+printf '%-10.3f||' 1e10; echo "rc=$?"
+printf '%-10.3f||' 1e-10; echo "rc=$?"
+printf '%-10.3f||' 123456789.123456789; echo "rc=$?"
+printf '%-10.3f||' 0.1; echo "rc=$?"
+printf '%-10.3f||' 0.3; echo "rc=$?"
+printf '%-10.3f||' 100; echo "rc=$?"
+printf '%-10.3f||' 1e100; echo "rc=$?"
+printf '%-10.3f||' 1e-100; echo "rc=$?"
+printf '%-10.3f||' 12345.6789; echo "rc=$?"
+printf '%-10.3f||' 0.000123456; echo "rc=$?"
+printf '%-10.3f||' 99999.95; echo "rc=$?"
+printf '%-10.3f||' 999999.5; echo "rc=$?"
+printf '%-10.3f||' 0.99999995; echo "rc=$?"
+printf '%-10.3f||' 1e4932; echo "rc=$?"
+printf '%-10.3f||' 3.14159265358979323846; echo "rc=$?"
+printf '%-10.3f||' 0x1.8p1; echo "rc=$?"
+printf '%-10.3f||' nan; echo "rc=$?"
+printf '%-10.3f||' -inf; echo "rc=$?"
+printf '%-10.3f||' inf; echo "rc=$?"
+printf '%-10.3f||' .5; echo "rc=$?"
+printf '%-10.3f||' 5.; echo "rc=$?"
+printf '%-10.3f||' 1e+3; echo "rc=$?"
+printf '%-10.3f||' 1E3; echo "rc=$?"
+#--- printf floats %+.2f
+printf '%+.2f||' 0; echo "rc=$?"
+printf '%+.2f||' -0; echo "rc=$?"
+printf '%+.2f||' 1; echo "rc=$?"
+printf '%+.2f||' 0.5; echo "rc=$?"
+printf '%+.2f||' 1.5; echo "rc=$?"
+printf '%+.2f||' 2.5; echo "rc=$?"
+printf '%+.2f||' 3.5; echo "rc=$?"
+printf '%+.2f||' 1e10; echo "rc=$?"
+printf '%+.2f||' 1e-10; echo "rc=$?"
+printf '%+.2f||' 123456789.123456789; echo "rc=$?"
+printf '%+.2f||' 0.1; echo "rc=$?"
+printf '%+.2f||' 0.3; echo "rc=$?"
+printf '%+.2f||' 100; echo "rc=$?"
+printf '%+.2f||' 1e100; echo "rc=$?"
+printf '%+.2f||' 1e-100; echo "rc=$?"
+printf '%+.2f||' 12345.6789; echo "rc=$?"
+printf '%+.2f||' 0.000123456; echo "rc=$?"
+printf '%+.2f||' 99999.95; echo "rc=$?"
+printf '%+.2f||' 999999.5; echo "rc=$?"
+printf '%+.2f||' 0.99999995; echo "rc=$?"
+printf '%+.2f||' 1e4932; echo "rc=$?"
+printf '%+.2f||' 3.14159265358979323846; echo "rc=$?"
+printf '%+.2f||' 0x1.8p1; echo "rc=$?"
+printf '%+.2f||' nan; echo "rc=$?"
+printf '%+.2f||' -inf; echo "rc=$?"
+printf '%+.2f||' inf; echo "rc=$?"
+printf '%+.2f||' .5; echo "rc=$?"
+printf '%+.2f||' 5.; echo "rc=$?"
+printf '%+.2f||' 1e+3; echo "rc=$?"
+printf '%+.2f||' 1E3; echo "rc=$?"
+#--- printf floats % .2f
+printf '% .2f||' 0; echo "rc=$?"
+printf '% .2f||' -0; echo "rc=$?"
+printf '% .2f||' 1; echo "rc=$?"
+printf '% .2f||' 0.5; echo "rc=$?"
+printf '% .2f||' 1.5; echo "rc=$?"
+printf '% .2f||' 2.5; echo "rc=$?"
+printf '% .2f||' 3.5; echo "rc=$?"
+printf '% .2f||' 1e10; echo "rc=$?"
+printf '% .2f||' 1e-10; echo "rc=$?"
+printf '% .2f||' 123456789.123456789; echo "rc=$?"
+printf '% .2f||' 0.1; echo "rc=$?"
+printf '% .2f||' 0.3; echo "rc=$?"
+printf '% .2f||' 100; echo "rc=$?"
+printf '% .2f||' 1e100; echo "rc=$?"
+printf '% .2f||' 1e-100; echo "rc=$?"
+printf '% .2f||' 12345.6789; echo "rc=$?"
+printf '% .2f||' 0.000123456; echo "rc=$?"
+printf '% .2f||' 99999.95; echo "rc=$?"
+printf '% .2f||' 999999.5; echo "rc=$?"
+printf '% .2f||' 0.99999995; echo "rc=$?"
+printf '% .2f||' 1e4932; echo "rc=$?"
+printf '% .2f||' 3.14159265358979323846; echo "rc=$?"
+printf '% .2f||' 0x1.8p1; echo "rc=$?"
+printf '% .2f||' nan; echo "rc=$?"
+printf '% .2f||' -inf; echo "rc=$?"
+printf '% .2f||' inf; echo "rc=$?"
+printf '% .2f||' .5; echo "rc=$?"
+printf '% .2f||' 5.; echo "rc=$?"
+printf '% .2f||' 1e+3; echo "rc=$?"
+printf '% .2f||' 1E3; echo "rc=$?"
+#--- printf floats %010.2f
+printf '%010.2f||' 0; echo "rc=$?"
+printf '%010.2f||' -0; echo "rc=$?"
+printf '%010.2f||' 1; echo "rc=$?"
+printf '%010.2f||' 0.5; echo "rc=$?"
+printf '%010.2f||' 1.5; echo "rc=$?"
+printf '%010.2f||' 2.5; echo "rc=$?"
+printf '%010.2f||' 3.5; echo "rc=$?"
+printf '%010.2f||' 1e10; echo "rc=$?"
+printf '%010.2f||' 1e-10; echo "rc=$?"
+printf '%010.2f||' 123456789.123456789; echo "rc=$?"
+printf '%010.2f||' 0.1; echo "rc=$?"
+printf '%010.2f||' 0.3; echo "rc=$?"
+printf '%010.2f||' 100; echo "rc=$?"
+printf '%010.2f||' 1e100; echo "rc=$?"
+printf '%010.2f||' 1e-100; echo "rc=$?"
+printf '%010.2f||' 12345.6789; echo "rc=$?"
+printf '%010.2f||' 0.000123456; echo "rc=$?"
+printf '%010.2f||' 99999.95; echo "rc=$?"
+printf '%010.2f||' 999999.5; echo "rc=$?"
+printf '%010.2f||' 0.99999995; echo "rc=$?"
+printf '%010.2f||' 1e4932; echo "rc=$?"
+printf '%010.2f||' 3.14159265358979323846; echo "rc=$?"
+printf '%010.2f||' 0x1.8p1; echo "rc=$?"
+printf '%010.2f||' nan; echo "rc=$?"
+printf '%010.2f||' -inf; echo "rc=$?"
+printf '%010.2f||' inf; echo "rc=$?"
+printf '%010.2f||' .5; echo "rc=$?"
+printf '%010.2f||' 5.; echo "rc=$?"
+printf '%010.2f||' 1e+3; echo "rc=$?"
+printf '%010.2f||' 1E3; echo "rc=$?"
+#--- printf floats %#.0f
+printf '%#.0f||' 0; echo "rc=$?"
+printf '%#.0f||' -0; echo "rc=$?"
+printf '%#.0f||' 1; echo "rc=$?"
+printf '%#.0f||' 0.5; echo "rc=$?"
+printf '%#.0f||' 1.5; echo "rc=$?"
+printf '%#.0f||' 2.5; echo "rc=$?"
+printf '%#.0f||' 3.5; echo "rc=$?"
+printf '%#.0f||' 1e10; echo "rc=$?"
+printf '%#.0f||' 1e-10; echo "rc=$?"
+printf '%#.0f||' 123456789.123456789; echo "rc=$?"
+printf '%#.0f||' 0.1; echo "rc=$?"
+printf '%#.0f||' 0.3; echo "rc=$?"
+printf '%#.0f||' 100; echo "rc=$?"
+printf '%#.0f||' 1e100; echo "rc=$?"
+printf '%#.0f||' 1e-100; echo "rc=$?"
+printf '%#.0f||' 12345.6789; echo "rc=$?"
+printf '%#.0f||' 0.000123456; echo "rc=$?"
+printf '%#.0f||' 99999.95; echo "rc=$?"
+printf '%#.0f||' 999999.5; echo "rc=$?"
+printf '%#.0f||' 0.99999995; echo "rc=$?"
+printf '%#.0f||' 1e4932; echo "rc=$?"
+printf '%#.0f||' 3.14159265358979323846; echo "rc=$?"
+printf '%#.0f||' 0x1.8p1; echo "rc=$?"
+printf '%#.0f||' nan; echo "rc=$?"
+printf '%#.0f||' -inf; echo "rc=$?"
+printf '%#.0f||' inf; echo "rc=$?"
+printf '%#.0f||' .5; echo "rc=$?"
+printf '%#.0f||' 5.; echo "rc=$?"
+printf '%#.0f||' 1e+3; echo "rc=$?"
+printf '%#.0f||' 1E3; echo "rc=$?"
+#--- printf floats %#.0e
+printf '%#.0e||' 0; echo "rc=$?"
+printf '%#.0e||' -0; echo "rc=$?"
+printf '%#.0e||' 1; echo "rc=$?"
+printf '%#.0e||' 0.5; echo "rc=$?"
+printf '%#.0e||' 1.5; echo "rc=$?"
+printf '%#.0e||' 2.5; echo "rc=$?"
+printf '%#.0e||' 3.5; echo "rc=$?"
+printf '%#.0e||' 1e10; echo "rc=$?"
+printf '%#.0e||' 1e-10; echo "rc=$?"
+printf '%#.0e||' 123456789.123456789; echo "rc=$?"
+printf '%#.0e||' 0.1; echo "rc=$?"
+printf '%#.0e||' 0.3; echo "rc=$?"
+printf '%#.0e||' 100; echo "rc=$?"
+printf '%#.0e||' 1e100; echo "rc=$?"
+printf '%#.0e||' 1e-100; echo "rc=$?"
+printf '%#.0e||' 12345.6789; echo "rc=$?"
+printf '%#.0e||' 0.000123456; echo "rc=$?"
+printf '%#.0e||' 99999.95; echo "rc=$?"
+printf '%#.0e||' 999999.5; echo "rc=$?"
+printf '%#.0e||' 0.99999995; echo "rc=$?"
+printf '%#.0e||' 1e4932; echo "rc=$?"
+printf '%#.0e||' 3.14159265358979323846; echo "rc=$?"
+printf '%#.0e||' 0x1.8p1; echo "rc=$?"
+printf '%#.0e||' nan; echo "rc=$?"
+printf '%#.0e||' -inf; echo "rc=$?"
+printf '%#.0e||' inf; echo "rc=$?"
+printf '%#.0e||' .5; echo "rc=$?"
+printf '%#.0e||' 5.; echo "rc=$?"
+printf '%#.0e||' 1e+3; echo "rc=$?"
+printf '%#.0e||' 1E3; echo "rc=$?"
+#--- printf g carry
+printf '%#g|' 9.5; echo
+printf '%#g|' 99.5; echo
+printf '%#g|' 999.5; echo
+printf '%#g|' 9999.5; echo
+printf '%#g|' 99999.5; echo
+printf '%#g|' 999999.5; echo
+printf '%#g|' 9999999.5; echo
+printf '%#g|' 0.5; echo
+printf '%#g|' 0.95; echo
+printf '%#g|' 0.9995; echo
+printf '%#g|' 0.99999995; echo
+printf '%#g|' 9.9999995; echo
+printf '%#g|' 1000; echo
+printf '%#g|' 100000; echo
+printf '%#g|' 0.0001; echo
+printf '%#g|' 0.00001; echo
+printf '%#g|' 0.000099999995; echo
+printf '%#g|' -999.5; echo
+printf '%g|' 9.5; echo
+printf '%g|' 99.5; echo
+printf '%g|' 999.5; echo
+printf '%g|' 9999.5; echo
+printf '%g|' 99999.5; echo
+printf '%g|' 999999.5; echo
+printf '%g|' 9999999.5; echo
+printf '%g|' 0.5; echo
+printf '%g|' 0.95; echo
+printf '%g|' 0.9995; echo
+printf '%g|' 0.99999995; echo
+printf '%g|' 9.9999995; echo
+printf '%g|' 1000; echo
+printf '%g|' 100000; echo
+printf '%g|' 0.0001; echo
+printf '%g|' 0.00001; echo
+printf '%g|' 0.000099999995; echo
+printf '%g|' -999.5; echo
+printf '%#G|' 9.5; echo
+printf '%#G|' 99.5; echo
+printf '%#G|' 999.5; echo
+printf '%#G|' 9999.5; echo
+printf '%#G|' 99999.5; echo
+printf '%#G|' 999999.5; echo
+printf '%#G|' 9999999.5; echo
+printf '%#G|' 0.5; echo
+printf '%#G|' 0.95; echo
+printf '%#G|' 0.9995; echo
+printf '%#G|' 0.99999995; echo
+printf '%#G|' 9.9999995; echo
+printf '%#G|' 1000; echo
+printf '%#G|' 100000; echo
+printf '%#G|' 0.0001; echo
+printf '%#G|' 0.00001; echo
+printf '%#G|' 0.000099999995; echo
+printf '%#G|' -999.5; echo
+printf '%#.1g|' 9.5; echo
+printf '%#.1g|' 99.5; echo
+printf '%#.1g|' 999.5; echo
+printf '%#.1g|' 9999.5; echo
+printf '%#.1g|' 99999.5; echo
+printf '%#.1g|' 999999.5; echo
+printf '%#.1g|' 9999999.5; echo
+printf '%#.1g|' 0.5; echo
+printf '%#.1g|' 0.95; echo
+printf '%#.1g|' 0.9995; echo
+printf '%#.1g|' 0.99999995; echo
+printf '%#.1g|' 9.9999995; echo
+printf '%#.1g|' 1000; echo
+printf '%#.1g|' 100000; echo
+printf '%#.1g|' 0.0001; echo
+printf '%#.1g|' 0.00001; echo
+printf '%#.1g|' 0.000099999995; echo
+printf '%#.1g|' -999.5; echo
+printf '%#.2g|' 9.5; echo
+printf '%#.2g|' 99.5; echo
+printf '%#.2g|' 999.5; echo
+printf '%#.2g|' 9999.5; echo
+printf '%#.2g|' 99999.5; echo
+printf '%#.2g|' 999999.5; echo
+printf '%#.2g|' 9999999.5; echo
+printf '%#.2g|' 0.5; echo
+printf '%#.2g|' 0.95; echo
+printf '%#.2g|' 0.9995; echo
+printf '%#.2g|' 0.99999995; echo
+printf '%#.2g|' 9.9999995; echo
+printf '%#.2g|' 1000; echo
+printf '%#.2g|' 100000; echo
+printf '%#.2g|' 0.0001; echo
+printf '%#.2g|' 0.00001; echo
+printf '%#.2g|' 0.000099999995; echo
+printf '%#.2g|' -999.5; echo
+printf '%#.3g|' 9.5; echo
+printf '%#.3g|' 99.5; echo
+printf '%#.3g|' 999.5; echo
+printf '%#.3g|' 9999.5; echo
+printf '%#.3g|' 99999.5; echo
+printf '%#.3g|' 999999.5; echo
+printf '%#.3g|' 9999999.5; echo
+printf '%#.3g|' 0.5; echo
+printf '%#.3g|' 0.95; echo
+printf '%#.3g|' 0.9995; echo
+printf '%#.3g|' 0.99999995; echo
+printf '%#.3g|' 9.9999995; echo
+printf '%#.3g|' 1000; echo
+printf '%#.3g|' 100000; echo
+printf '%#.3g|' 0.0001; echo
+printf '%#.3g|' 0.00001; echo
+printf '%#.3g|' 0.000099999995; echo
+printf '%#.3g|' -999.5; echo
+printf '%#.4g|' 9.5; echo
+printf '%#.4g|' 99.5; echo
+printf '%#.4g|' 999.5; echo
+printf '%#.4g|' 9999.5; echo
+printf '%#.4g|' 99999.5; echo
+printf '%#.4g|' 999999.5; echo
+printf '%#.4g|' 9999999.5; echo
+printf '%#.4g|' 0.5; echo
+printf '%#.4g|' 0.95; echo
+printf '%#.4g|' 0.9995; echo
+printf '%#.4g|' 0.99999995; echo
+printf '%#.4g|' 9.9999995; echo
+printf '%#.4g|' 1000; echo
+printf '%#.4g|' 100000; echo
+printf '%#.4g|' 0.0001; echo
+printf '%#.4g|' 0.00001; echo
+printf '%#.4g|' 0.000099999995; echo
+printf '%#.4g|' -999.5; echo
+printf '%#.8g|' 9.5; echo
+printf '%#.8g|' 99.5; echo
+printf '%#.8g|' 999.5; echo
+printf '%#.8g|' 9999.5; echo
+printf '%#.8g|' 99999.5; echo
+printf '%#.8g|' 999999.5; echo
+printf '%#.8g|' 9999999.5; echo
+printf '%#.8g|' 0.5; echo
+printf '%#.8g|' 0.95; echo
+printf '%#.8g|' 0.9995; echo
+printf '%#.8g|' 0.99999995; echo
+printf '%#.8g|' 9.9999995; echo
+printf '%#.8g|' 1000; echo
+printf '%#.8g|' 100000; echo
+printf '%#.8g|' 0.0001; echo
+printf '%#.8g|' 0.00001; echo
+printf '%#.8g|' 0.000099999995; echo
+printf '%#.8g|' -999.5; echo
+printf '%#.12g|' 9.5; echo
+printf '%#.12g|' 99.5; echo
+printf '%#.12g|' 999.5; echo
+printf '%#.12g|' 9999.5; echo
+printf '%#.12g|' 99999.5; echo
+printf '%#.12g|' 999999.5; echo
+printf '%#.12g|' 9999999.5; echo
+printf '%#.12g|' 0.5; echo
+printf '%#.12g|' 0.95; echo
+printf '%#.12g|' 0.9995; echo
+printf '%#.12g|' 0.99999995; echo
+printf '%#.12g|' 9.9999995; echo
+printf '%#.12g|' 1000; echo
+printf '%#.12g|' 100000; echo
+printf '%#.12g|' 0.0001; echo
+printf '%#.12g|' 0.00001; echo
+printf '%#.12g|' 0.000099999995; echo
+printf '%#.12g|' -999.5; echo
+printf '%.3g|' 9.5; echo
+printf '%.3g|' 99.5; echo
+printf '%.3g|' 999.5; echo
+printf '%.3g|' 9999.5; echo
+printf '%.3g|' 99999.5; echo
+printf '%.3g|' 999999.5; echo
+printf '%.3g|' 9999999.5; echo
+printf '%.3g|' 0.5; echo
+printf '%.3g|' 0.95; echo
+printf '%.3g|' 0.9995; echo
+printf '%.3g|' 0.99999995; echo
+printf '%.3g|' 9.9999995; echo
+printf '%.3g|' 1000; echo
+printf '%.3g|' 100000; echo
+printf '%.3g|' 0.0001; echo
+printf '%.3g|' 0.00001; echo
+printf '%.3g|' 0.000099999995; echo
+printf '%.3g|' -999.5; echo
+printf '%#.0g|' 9.5; echo
+printf '%#.0g|' 99.5; echo
+printf '%#.0g|' 999.5; echo
+printf '%#.0g|' 9999.5; echo
+printf '%#.0g|' 99999.5; echo
+printf '%#.0g|' 999999.5; echo
+printf '%#.0g|' 9999999.5; echo
+printf '%#.0g|' 0.5; echo
+printf '%#.0g|' 0.95; echo
+printf '%#.0g|' 0.9995; echo
+printf '%#.0g|' 0.99999995; echo
+printf '%#.0g|' 9.9999995; echo
+printf '%#.0g|' 1000; echo
+printf '%#.0g|' 100000; echo
+printf '%#.0g|' 0.0001; echo
+printf '%#.0g|' 0.00001; echo
+printf '%#.0g|' 0.000099999995; echo
+printf '%#.0g|' -999.5; echo
+printf '%#10.3g|' 9.5; echo
+printf '%#10.3g|' 99.5; echo
+printf '%#10.3g|' 999.5; echo
+printf '%#10.3g|' 9999.5; echo
+printf '%#10.3g|' 99999.5; echo
+printf '%#10.3g|' 999999.5; echo
+printf '%#10.3g|' 9999999.5; echo
+printf '%#10.3g|' 0.5; echo
+printf '%#10.3g|' 0.95; echo
+printf '%#10.3g|' 0.9995; echo
+printf '%#10.3g|' 0.99999995; echo
+printf '%#10.3g|' 9.9999995; echo
+printf '%#10.3g|' 1000; echo
+printf '%#10.3g|' 100000; echo
+printf '%#10.3g|' 0.0001; echo
+printf '%#10.3g|' 0.00001; echo
+printf '%#10.3g|' 0.000099999995; echo
+printf '%#10.3g|' -999.5; echo
+printf '%-#10.3g|' 9.5; echo
+printf '%-#10.3g|' 99.5; echo
+printf '%-#10.3g|' 999.5; echo
+printf '%-#10.3g|' 9999.5; echo
+printf '%-#10.3g|' 99999.5; echo
+printf '%-#10.3g|' 999999.5; echo
+printf '%-#10.3g|' 9999999.5; echo
+printf '%-#10.3g|' 0.5; echo
+printf '%-#10.3g|' 0.95; echo
+printf '%-#10.3g|' 0.9995; echo
+printf '%-#10.3g|' 0.99999995; echo
+printf '%-#10.3g|' 9.9999995; echo
+printf '%-#10.3g|' 1000; echo
+printf '%-#10.3g|' 100000; echo
+printf '%-#10.3g|' 0.0001; echo
+printf '%-#10.3g|' 0.00001; echo
+printf '%-#10.3g|' 0.000099999995; echo
+printf '%-#10.3g|' -999.5; echo
+printf '%#e|' 9.5; echo
+printf '%#e|' 99.5; echo
+printf '%#e|' 999.5; echo
+printf '%#e|' 9999.5; echo
+printf '%#e|' 99999.5; echo
+printf '%#e|' 999999.5; echo
+printf '%#e|' 9999999.5; echo
+printf '%#e|' 0.5; echo
+printf '%#e|' 0.95; echo
+printf '%#e|' 0.9995; echo
+printf '%#e|' 0.99999995; echo
+printf '%#e|' 9.9999995; echo
+printf '%#e|' 1000; echo
+printf '%#e|' 100000; echo
+printf '%#e|' 0.0001; echo
+printf '%#e|' 0.00001; echo
+printf '%#e|' 0.000099999995; echo
+printf '%#e|' -999.5; echo
+printf '%#.2e|' 9.5; echo
+printf '%#.2e|' 99.5; echo
+printf '%#.2e|' 999.5; echo
+printf '%#.2e|' 9999.5; echo
+printf '%#.2e|' 99999.5; echo
+printf '%#.2e|' 999999.5; echo
+printf '%#.2e|' 9999999.5; echo
+printf '%#.2e|' 0.5; echo
+printf '%#.2e|' 0.95; echo
+printf '%#.2e|' 0.9995; echo
+printf '%#.2e|' 0.99999995; echo
+printf '%#.2e|' 9.9999995; echo
+printf '%#.2e|' 1000; echo
+printf '%#.2e|' 100000; echo
+printf '%#.2e|' 0.0001; echo
+printf '%#.2e|' 0.00001; echo
+printf '%#.2e|' 0.000099999995; echo
+printf '%#.2e|' -999.5; echo
+printf '%#.0e|' 9.5; echo
+printf '%#.0e|' 99.5; echo
+printf '%#.0e|' 999.5; echo
+printf '%#.0e|' 9999.5; echo
+printf '%#.0e|' 99999.5; echo
+printf '%#.0e|' 999999.5; echo
+printf '%#.0e|' 9999999.5; echo
+printf '%#.0e|' 0.5; echo
+printf '%#.0e|' 0.95; echo
+printf '%#.0e|' 0.9995; echo
+printf '%#.0e|' 0.99999995; echo
+printf '%#.0e|' 9.9999995; echo
+printf '%#.0e|' 1000; echo
+printf '%#.0e|' 100000; echo
+printf '%#.0e|' 0.0001; echo
+printf '%#.0e|' 0.00001; echo
+printf '%#.0e|' 0.000099999995; echo
+printf '%#.0e|' -999.5; echo
+#--- printf nan inf signs
+printf '%f|' nan; echo "rc=$?"
+printf '%f|' -nan; echo "rc=$?"
+printf '%f|' +nan; echo "rc=$?"
+printf '%f|' NaN; echo "rc=$?"
+printf '%f|' -NAN; echo "rc=$?"
+printf '%f|' nan(abc); echo "rc=$?"
+printf '%f|' -nan(0); echo "rc=$?"
+printf '%f|' inf; echo "rc=$?"
+printf '%f|' -inf; echo "rc=$?"
+printf '%f|' +inf; echo "rc=$?"
+printf '%f|' infinity; echo "rc=$?"
+printf '%f|' -Infinity; echo "rc=$?"
+printf '%f|' INF; echo "rc=$?"
+printf '%f|' nanx; echo "rc=$?"
+printf '%f|' infx; echo "rc=$?"
+printf '%F|' nan; echo "rc=$?"
+printf '%F|' -nan; echo "rc=$?"
+printf '%F|' +nan; echo "rc=$?"
+printf '%F|' NaN; echo "rc=$?"
+printf '%F|' -NAN; echo "rc=$?"
+printf '%F|' nan(abc); echo "rc=$?"
+printf '%F|' -nan(0); echo "rc=$?"
+printf '%F|' inf; echo "rc=$?"
+printf '%F|' -inf; echo "rc=$?"
+printf '%F|' +inf; echo "rc=$?"
+printf '%F|' infinity; echo "rc=$?"
+printf '%F|' -Infinity; echo "rc=$?"
+printf '%F|' INF; echo "rc=$?"
+printf '%F|' nanx; echo "rc=$?"
+printf '%F|' infx; echo "rc=$?"
+printf '%e|' nan; echo "rc=$?"
+printf '%e|' -nan; echo "rc=$?"
+printf '%e|' +nan; echo "rc=$?"
+printf '%e|' NaN; echo "rc=$?"
+printf '%e|' -NAN; echo "rc=$?"
+printf '%e|' nan(abc); echo "rc=$?"
+printf '%e|' -nan(0); echo "rc=$?"
+printf '%e|' inf; echo "rc=$?"
+printf '%e|' -inf; echo "rc=$?"
+printf '%e|' +inf; echo "rc=$?"
+printf '%e|' infinity; echo "rc=$?"
+printf '%e|' -Infinity; echo "rc=$?"
+printf '%e|' INF; echo "rc=$?"
+printf '%e|' nanx; echo "rc=$?"
+printf '%e|' infx; echo "rc=$?"
+printf '%E|' nan; echo "rc=$?"
+printf '%E|' -nan; echo "rc=$?"
+printf '%E|' +nan; echo "rc=$?"
+printf '%E|' NaN; echo "rc=$?"
+printf '%E|' -NAN; echo "rc=$?"
+printf '%E|' nan(abc); echo "rc=$?"
+printf '%E|' -nan(0); echo "rc=$?"
+printf '%E|' inf; echo "rc=$?"
+printf '%E|' -inf; echo "rc=$?"
+printf '%E|' +inf; echo "rc=$?"
+printf '%E|' infinity; echo "rc=$?"
+printf '%E|' -Infinity; echo "rc=$?"
+printf '%E|' INF; echo "rc=$?"
+printf '%E|' nanx; echo "rc=$?"
+printf '%E|' infx; echo "rc=$?"
+printf '%g|' nan; echo "rc=$?"
+printf '%g|' -nan; echo "rc=$?"
+printf '%g|' +nan; echo "rc=$?"
+printf '%g|' NaN; echo "rc=$?"
+printf '%g|' -NAN; echo "rc=$?"
+printf '%g|' nan(abc); echo "rc=$?"
+printf '%g|' -nan(0); echo "rc=$?"
+printf '%g|' inf; echo "rc=$?"
+printf '%g|' -inf; echo "rc=$?"
+printf '%g|' +inf; echo "rc=$?"
+printf '%g|' infinity; echo "rc=$?"
+printf '%g|' -Infinity; echo "rc=$?"
+printf '%g|' INF; echo "rc=$?"
+printf '%g|' nanx; echo "rc=$?"
+printf '%g|' infx; echo "rc=$?"
+printf '%G|' nan; echo "rc=$?"
+printf '%G|' -nan; echo "rc=$?"
+printf '%G|' +nan; echo "rc=$?"
+printf '%G|' NaN; echo "rc=$?"
+printf '%G|' -NAN; echo "rc=$?"
+printf '%G|' nan(abc); echo "rc=$?"
+printf '%G|' -nan(0); echo "rc=$?"
+printf '%G|' inf; echo "rc=$?"
+printf '%G|' -inf; echo "rc=$?"
+printf '%G|' +inf; echo "rc=$?"
+printf '%G|' infinity; echo "rc=$?"
+printf '%G|' -Infinity; echo "rc=$?"
+printf '%G|' INF; echo "rc=$?"
+printf '%G|' nanx; echo "rc=$?"
+printf '%G|' infx; echo "rc=$?"
+printf '%a|' nan; echo "rc=$?"
+printf '%a|' -nan; echo "rc=$?"
+printf '%a|' +nan; echo "rc=$?"
+printf '%a|' NaN; echo "rc=$?"
+printf '%a|' -NAN; echo "rc=$?"
+printf '%a|' nan(abc); echo "rc=$?"
+printf '%a|' -nan(0); echo "rc=$?"
+printf '%a|' inf; echo "rc=$?"
+printf '%a|' -inf; echo "rc=$?"
+printf '%a|' +inf; echo "rc=$?"
+printf '%a|' infinity; echo "rc=$?"
+printf '%a|' -Infinity; echo "rc=$?"
+printf '%a|' INF; echo "rc=$?"
+printf '%a|' nanx; echo "rc=$?"
+printf '%a|' infx; echo "rc=$?"
+printf '%A|' nan; echo "rc=$?"
+printf '%A|' -nan; echo "rc=$?"
+printf '%A|' +nan; echo "rc=$?"
+printf '%A|' NaN; echo "rc=$?"
+printf '%A|' -NAN; echo "rc=$?"
+printf '%A|' nan(abc); echo "rc=$?"
+printf '%A|' -nan(0); echo "rc=$?"
+printf '%A|' inf; echo "rc=$?"
+printf '%A|' -inf; echo "rc=$?"
+printf '%A|' +inf; echo "rc=$?"
+printf '%A|' infinity; echo "rc=$?"
+printf '%A|' -Infinity; echo "rc=$?"
+printf '%A|' INF; echo "rc=$?"
+printf '%A|' nanx; echo "rc=$?"
+printf '%A|' infx; echo "rc=$?"
+printf '%5.1f|' nan; echo "rc=$?"
+printf '%5.1f|' -nan; echo "rc=$?"
+printf '%5.1f|' +nan; echo "rc=$?"
+printf '%5.1f|' NaN; echo "rc=$?"
+printf '%5.1f|' -NAN; echo "rc=$?"
+printf '%5.1f|' nan(abc); echo "rc=$?"
+printf '%5.1f|' -nan(0); echo "rc=$?"
+printf '%5.1f|' inf; echo "rc=$?"
+printf '%5.1f|' -inf; echo "rc=$?"
+printf '%5.1f|' +inf; echo "rc=$?"
+printf '%5.1f|' infinity; echo "rc=$?"
+printf '%5.1f|' -Infinity; echo "rc=$?"
+printf '%5.1f|' INF; echo "rc=$?"
+printf '%5.1f|' nanx; echo "rc=$?"
+printf '%5.1f|' infx; echo "rc=$?"
+printf '%-8f||' nan; echo "rc=$?"
+printf '%-8f||' -nan; echo "rc=$?"
+printf '%-8f||' +nan; echo "rc=$?"
+printf '%-8f||' NaN; echo "rc=$?"
+printf '%-8f||' -NAN; echo "rc=$?"
+printf '%-8f||' nan(abc); echo "rc=$?"
+printf '%-8f||' -nan(0); echo "rc=$?"
+printf '%-8f||' inf; echo "rc=$?"
+printf '%-8f||' -inf; echo "rc=$?"
+printf '%-8f||' +inf; echo "rc=$?"
+printf '%-8f||' infinity; echo "rc=$?"
+printf '%-8f||' -Infinity; echo "rc=$?"
+printf '%-8f||' INF; echo "rc=$?"
+printf '%-8f||' nanx; echo "rc=$?"
+printf '%-8f||' infx; echo "rc=$?"
+printf '%+f|' nan; echo "rc=$?"
+printf '%+f|' -nan; echo "rc=$?"
+printf '%+f|' +nan; echo "rc=$?"
+printf '%+f|' NaN; echo "rc=$?"
+printf '%+f|' -NAN; echo "rc=$?"
+printf '%+f|' nan(abc); echo "rc=$?"
+printf '%+f|' -nan(0); echo "rc=$?"
+printf '%+f|' inf; echo "rc=$?"
+printf '%+f|' -inf; echo "rc=$?"
+printf '%+f|' +inf; echo "rc=$?"
+printf '%+f|' infinity; echo "rc=$?"
+printf '%+f|' -Infinity; echo "rc=$?"
+printf '%+f|' INF; echo "rc=$?"
+printf '%+f|' nanx; echo "rc=$?"
+printf '%+f|' infx; echo "rc=$?"
+printf '% f|' nan; echo "rc=$?"
+printf '% f|' -nan; echo "rc=$?"
+printf '% f|' +nan; echo "rc=$?"
+printf '% f|' NaN; echo "rc=$?"
+printf '% f|' -NAN; echo "rc=$?"
+printf '% f|' nan(abc); echo "rc=$?"
+printf '% f|' -nan(0); echo "rc=$?"
+printf '% f|' inf; echo "rc=$?"
+printf '% f|' -inf; echo "rc=$?"
+printf '% f|' +inf; echo "rc=$?"
+printf '% f|' infinity; echo "rc=$?"
+printf '% f|' -Infinity; echo "rc=$?"
+printf '% f|' INF; echo "rc=$?"
+printf '% f|' nanx; echo "rc=$?"
+printf '% f|' infx; echo "rc=$?"
+#--- printf n
+printf 'ab%ncd' ''; echo " rc=$?"; declare -p x a arr 2>&1
+printf 'ab%ncd' x; echo " rc=$?"; declare -p x a arr 2>&1
+printf 'ab%ncd' 1x; echo " rc=$?"; declare -p x a arr 2>&1
+printf 'ab%ncd' 'a b'; echo " rc=$?"; declare -p x a arr 2>&1
+printf 'ab%ncd' 'a[1]'; echo " rc=$?"; declare -p x a arr 2>&1
+printf 'ab%ncd' 'a[x'; echo " rc=$?"; declare -p x a arr 2>&1
+printf 'ab%ncd' arr[0]; echo " rc=$?"; declare -p x a arr 2>&1
+printf 'ab%ncd' arr[1]; echo " rc=$?"; declare -p x a arr 2>&1

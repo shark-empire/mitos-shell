@@ -1,0 +1,97 @@
+#--- alias off
+alias ll='ls -l'; alias q="it's"
+type ll; type -t ll; command -v ll; echo ---
+#--- alias on
+alias ll='ls -l'; alias q="it's"
+shopt -s expand_aliases
+type ll; type -t ll; command -v ll; command -V ll; alias; alias q; echo ---
+#--- type kinds
+f() { echo hi; }
+type f if ls cd .; type -t f if ls cd nosuch; echo rc=$?
+type nosuch; echo rc=$?; command -V nosuch; echo rc=$?; command -v nosuch; echo rc=$?
+type -p cd ls f; echo rc=$?; type -P cd ls; echo rc=$?
+#--- type all
+f() { echo hi; }
+type -a echo; type -a ls; type -a f; type -ta echo; type -f f; echo rc=$?; type -pa ls
+#--- hashed
+ls /dev/null; type ls; command -v ls; command -V ls; type -p ls; type -t ls
+#--- hash table
+ls /dev/null
+hash; hash -t ls; hash -t ls cp; echo rc=$?; hash -l; hash -p /bin/true zz; hash -t zz; hash
+hash -d zz; hash -d nosuch; echo rc=$?; hash nosuch; echo rc=$?; f() { :; }; hash cd f; echo rc=$?; hash -r; hash; echo rc=$?; hash -lt ls
+hash /bin/ls; echo rc=$?
+#--- builtin and command
+builtin nosuch; echo rc=$?; builtin ls; echo rc=$?; builtin; echo rc=$?
+command; echo rc=$?; command -v; echo rc=$?; command -p ls /dev/null
+#--- enable
+enable -n test; type test; enable -n -p; enable -a | grep test; enable test; enable nosuch; echo rc=$?; enable -ps | head -3
+#--- alias errors
+alias ll='ls -l'
+alias 'a b=c'; echo rc=$?; alias 'a/b=c'; echo rc=$?; alias nosuch; echo rc=$?; unalias nosuch; echo rc=$?; unalias; echo rc=$?; alias -p; alias =x; echo rc=$?
+unalias -a; alias; echo rc=$?; alias -z; echo rc=$?; type -z; echo rc=$?
+#--- posix mode
+set -o posix; alias x=y; alias; alias -p; type cd set; command -v x
+#--- command statuses
+command -v ls nosuch; echo $?
+command -v nosuch ls; echo $?
+command -v; echo $?
+command -V nosuch ls >/dev/null 2>&1; echo $?
+command -v nosuch; echo $?
+type ls nosuch cd; echo $?
+type -t nosuch; echo $?
+type; echo $?
+command -v if then fi '{' '!' '[['
+command -v /bin/ls /nosuch ./nosuch; echo $?
+type /bin/ls; type -p /bin/ls; type -t /bin/ls
+#--- command run
+ls() { echo function; }; ls; command ls /dev/null; builtin echo via-builtin
+cd() { echo my-cd; }; command cd /usr; pwd; cd x; builtin cd /; pwd
+command nosuchcmd; echo $?
+command -p ls -d /usr
+PATH=/nonexistent; command -p ls -d /usr; hash -r; ls; command ls; echo $?
+x=$(command printf '%s' hi); echo "$x"
+command export A=1; echo "$A"
+command declare -i n=2+3; echo "$n"
+command eval 'echo evald'
+command command command echo deep
+command -- echo dashdash
+set -e; command false || echo handled
+#--- command exec redirect
+command exec >/dev/null; echo gone
+#--- hash errors
+hash -l; echo $?; hash -t nosuch; echo $?; hash -d; echo $?; hash -t; echo $?; hash -p /tmp zz; echo $?
+set +h; hash; echo $?; hash ls; echo $?
+#--- hash order
+hash ls cat rm cp mv sed awk grep sort uniq head tail wc tr cut; hash
+hash -l
+#--- enable disabled
+enable -n echo; type echo; echo from-external; enable echo; type echo
+enable -n printf pwd; enable -n; builtin printf x; echo $?
+enable -a | grep -v -e allow -e deny -e permissions | head -5; enable | grep -v -e allow -e deny -e permissions | wc -l; enable -s | head -3
+#--- alias expansion
+shopt -s expand_aliases
+alias hi='echo hello'
+hi world
+alias e=echo
+e one; alias twice='echo a; echo b'
+twice
+alias sp='echo '; alias w=WORD
+sp w
+unalias hi; hi; echo $?
+alias
+#--- alias quoting
+alias a="x'y" b='$HOME' c='a  b' d='' e='multi
+line'; alias
+alias -p a c
+#--- function printing
+f() { if true; then echo a; elif false; then echo b; else echo c; fi; }; declare -f f
+g() { while read x; do echo "$x" && true || ! false; done; for i in 1 2; do echo $i & done; }; type g
+h() { case $1 in a|b) echo ab; echo c;; *) ;; esac; ( echo sub; echo shell ); { echo grp; }; }; declare -f h
+i() { ! true; time sleep 0; echo x | cat; (( 1+1 )); [[ -n x ]] && echo y; }; declare -f i
+j() { for ((n=0;n<2;n++)); do select s in a b; do break; done; until true; do :; done; done; }; declare -f j
+k() { echo $(echo a; echo b) $(echo c) <(echo d; echo e) > /dev/null 2>&1; }; declare -f k
+l() { m() { echo inner; if true; then echo t; fi; }; m; }; declare -f l
+o() { cat <<EOF
+body $x
+EOF
+echo after; }; declare -f o

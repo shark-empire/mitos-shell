@@ -1,0 +1,238 @@
+#--- read basic
+read a b <<< "one two three"; echo "[$a][$b]"
+read a <<< "  lead trail  "; echo "[$a]"
+read a b c <<< "x y"; echo "[$a][$b][$c]"
+read a b <<< "   "; echo "[$a][$b] rc=$?"
+read a <<< ""; echo "[$a] rc=$?"
+read a b </dev/null; echo "[$a][$b] rc=$?"
+printf 'no newline' | { read a; echo "[$a] rc=$?"; }
+printf 'two\nlines\n' | { read a; read b; echo "[$a][$b]"; }
+printf 'x y z\n' | { read a b; echo "[$a][$b]"; }
+#--- read reply
+read <<< '  x  y  '; echo "[$REPLY]"
+read -r <<< '  x\y  '; echo "[$REPLY]"
+REPLY=old; read </dev/null; echo "[$REPLY] rc=$?"
+read <<< 'a\ b'; echo "[$REPLY]"
+#--- read backslash
+read -r a <<< 'back\slash'; echo "[$a]"
+read a <<< 'back\slash'; echo "[$a]"
+read a <<< 'one\ two'; echo "[$a]"
+read a b <<< 'one\ two three'; echo "[$a][$b]"
+printf 'cont\\\ninued\n' | { read a; echo "[$a]"; }
+printf 'cont\\\ninued\n' | { read -r a; echo "[$a] rc=$?"; read b; echo "[$b]"; }
+read a <<< 'trail\'; echo "[$a] rc=$?"
+read a <<< 'tab\	x'; echo "[$a]"
+read -r a b <<< 'a\ b c'; echo "[$a][$b]"
+read a <<< '\\'; echo "[$a]"
+read a <<< '\n'; echo "[$a]"
+#--- read ifs
+IFS=: read a b c <<< "x:y:z:w"; echo "[$a][$b][$c]"
+IFS=: read a b <<< "x:y:z:"; echo "[$a][$b]"
+IFS=: read a b <<< ":x"; echo "[$a][$b]"
+IFS=: read a b c <<< "a::c"; echo "[$a][$b][$c]"
+IFS=: read a <<< ":x:"; echo "[$a]"
+IFS=": " read a b c <<< "a : b : c"; echo "[$a][$b][$c]"
+IFS=": " read a b c <<< " a:b c"; echo "[$a][$b][$c]"
+IFS= read a b <<< "  keep  this  "; echo "[$a][$b]"
+IFS= read -r a <<< "  keep  this  "; echo "[$a]"
+IFS=, read a b <<< "1,2,3"; echo "[$a][$b]"
+IFS=$'\t' read a b c <<< $'x\t\ty\tz'; echo "[$a][$b][$c]"
+IFS=' ' read a b <<< "p   q   r  "; echo "[$a][$b]"
+IFS=é read a b <<< "1é2é3"; echo "[$a][$b]"
+unset IFS; read a b <<< "  p  q  r  "; echo "[$a][$b]"
+IFS=:; read a b <<< "a:b:c"; echo "[$a][$b]"; IFS=$' \t\n'
+IFS=: read a b <<< 'x\:y:z'; echo "[$a][$b]"
+IFS=: read -r a b <<< 'x\:y:z'; echo "[$a][$b]"
+#--- read array
+read -a arr <<< "a b  c"; declare -p arr
+read -a arr <<< ""; declare -p arr
+read -a arr </dev/null; declare -p arr; echo rc=$?
+arr=(old values here); read -a arr <<< "new"; declare -p arr
+IFS=: read -a arr <<< "a:b::c:"; declare -p arr
+read -ra arr <<< 'a\ b c'; declare -p arr
+read -a arr <<< 'a\ b c'; declare -p arr
+read -a 'bad name' <<< x; echo rc=$?
+read -a arr extra <<< "p q"; declare -p arr
+#--- read element targets
+read 'a[1]' <<< hello; declare -p a
+read 'a[1]' 'a[2]' <<< "x y"; declare -p a
+declare -A m; read 'm[k]' <<< val; declare -p m
+read 'a[' <<< x; echo rc=$?
+read 'a[1]x' <<< x; echo rc=$?
+#--- read names
+read 1x <<< a; echo rc=$?
+read a-b <<< a; echo rc=$?
+read a 'b c' <<< "1 2"; echo rc=$?
+read '' <<< a; echo rc=$?
+read -- a <<< dashdash; echo "[$a]"
+read -r -- a b <<< "p q"; echo "[$a][$b]"
+#--- read readonly
+readonly ro=1; read ro <<< x; echo "rc=$? ro=$ro"
+readonly ro2=1; read ok ro2 <<< "p q"; echo "rc=$? ok=$ok ro2=$ro2"
+readonly -a ra=(1); read -a ra <<< "x"; echo rc=$?
+#--- read delimiter
+read -d , a <<< "x,y"; echo "[$a] rc=$?"
+read -d '' a <<< "nul-less"; echo "[$a] rc=$?"
+printf 'a\0b\0' | { read -d '' x; echo "[$x] rc=$?"; read -d '' y; echo "[$y] rc=$?"; read -d '' z; echo "[$z] rc=$?"; }
+read -d ab x <<< "123a456"; echo "[$x]"
+printf 'a,b;c' | { read -d , x; read -d ';' y; read -d ';' z; echo "[$x][$y][$z] rc=$?"; }
+printf 'k\n' | { read -d '' x; echo "[$x] rc=$?"; }
+read -d , a b <<< "p q,r"; echo "[$a][$b]"
+printf 'a\\,b,c' | { read -d , x; echo "[$x]"; }
+printf 'a\\,b,c' | { read -r -d , x; echo "[$x]"; }
+#--- read nchars
+read -n 3 a <<< "abcdef"; echo "[$a] rc=$?"
+read -n 10 a <<< "abc"; echo "[$a] rc=$?"
+read -n 3 a <<< "ab"; echo "[$a] rc=$?"
+printf 'ab\ncd' | { read -n 5 a; echo "[$a] rc=$?"; }
+printf 'abcdef' | { read -n 2 a; read -n 2 b; read c; echo "[$a][$b][$c]"; }
+read -N 3 a <<< "abcdef"; echo "[$a] rc=$?"
+printf 'ab\ncd' | { read -N 5 a; echo "[$a] rc=$?"; }
+printf 'ab\ncd' | { read -N 4 a b; echo "[$a][$b] rc=$?"; }
+printf ' a b ' | { read -N 5 a; echo "[$a] rc=$?"; }
+printf 'xyz' | { read -N 5 a; echo "[$a] rc=$?"; }
+read -n 0 a <<< "abc"; echo "[$a] rc=$?"
+read -N 0 a <<< "abc"; echo "[$a] rc=$?"
+read -n 4 a <<< "éèàü"; echo "[$a] rc=$?"
+read -n 2 a <<< "日本語"; echo "[$a] rc=$?"
+read -n x a <<< abc; echo rc=$?
+read -n -1 a <<< abc; echo rc=$?
+read -n 3 -d c a <<< "abcdef"; echo "[$a] rc=$?"
+read -n 5 -d c a <<< "abcdef"; echo "[$a] rc=$?"
+read -N 5 -d c a <<< "abcdef"; echo "[$a] rc=$?"
+read -n 2 a b <<< "x y z"; echo "[$a][$b]"
+read -n 3 a <<< 'a\bcd'; echo "[$a]"
+read -rn 3 a <<< 'a\bcd'; echo "[$a]"
+#--- read timeout
+read -t 0 a <<< "data"; echo rc=$?
+read -t 0 a </dev/null; echo rc=$?
+sleep 1 | { read -t 0.2 x; echo "rc=$? [$x]"; }
+{ sleep 0.3; echo late; } | { read -t 0.1 x; echo "rc=$? [$x]"; }
+{ printf abc; sleep 0.5; } | { read -t 0.2 x; echo "rc=$? [$x]"; }
+{ echo early; sleep 0.3; } | { read -t 2 x; echo "rc=$? [$x]"; }
+read -t 5 x <<< "quick"; echo "rc=$? [$x]"
+read -t abc x <<< "q"; echo rc=$?
+read -t -1 x <<< "q"; echo rc=$?
+read -t 1.5 x <<< "q"; echo "rc=$? [$x]"
+read -t .5 x <<< "q"; echo "rc=$? [$x]"
+read -t 0.0 x <<< "q"; echo "rc=$? [$x]"
+read -t 1e1 x <<< "q"; echo "rc=$?"
+TMOUT=1; sleep 2 | { read x; echo "rc=$? [$x]"; }
+#--- read fd
+exec 3<<< "from three"; read -u 3 a; echo "[$a]"; exec 3<&-
+read -u 9 a; echo rc=$?
+read -u x a; echo rc=$?
+read -u -1 a; echo rc=$?
+exec 4<<< "four"; read -u4 a; echo "[$a]"; exec 4<&-
+{ read a; } 5<<< "x"; echo rc=$?
+read a < /nonexistent 2>&1; echo rc=$?
+read a < /; echo rc=$?
+#--- read prompt
+read -p "prompt> " a <<< "val"; echo "[$a]"
+echo input | { read -p "to tty only: " a; echo "[$a]"; }
+#--- read options
+read -z a <<< x; echo rc=$?
+read -s a <<< "secret"; echo "[$a]"
+read -e a <<< "withe"; echo "[$a]"
+read -er a <<< 'w\ith'; echo "[$a]"
+read -i text -e a <<< "given"; echo "[$a]"
+read -sr -n 2 a <<< "xyz"; echo "[$a]"
+read -d; echo rc=$?
+read -n; echo rc=$?
+read -u; echo rc=$?
+read -t; echo rc=$?
+#--- read stdin sharing
+printf 'l1\nl2\nl3\n' | { read a; cat; echo "[$a]"; }
+printf 'l1\nl2\nl3\n' > /tmp/read-share.$$; { read a; read b; } < /tmp/read-share.$$; echo "[$a][$b]"
+{ read a; cat; } < /tmp/read-share.$$; echo "[$a]"
+while read -r line; do echo "got:$line"; done < /tmp/read-share.$$
+while IFS= read -r line; do echo "got:$line"; done < /tmp/read-share.$$; rm -f /tmp/read-share.$$
+printf 'a b\nc d\n' | while read x y; do echo "$y-$x"; done
+printf 'a\nb\n' | while read x; do echo "[$x]"; done; echo "done rc=$?"
+printf 'no-nl' | while read x; do echo "never"; done; echo "x=$x"
+printf 'last-no-nl' | while read x || [ -n "$x" ]; do echo "[$x]"; done
+#--- read special values
+read a <<< $'x\x01y'; echo "[$a]" | od -c | head -2
+printf 'x\0y\n' | { read a; echo "[$a]"; } | od -c | head -2
+read a <<< $'\xff\xfe'; echo "[$a]" | od -c | head -2
+read -r a <<< "é ü"; echo "[$a]"
+read a b <<< "日本 語"; echo "[$b][$a]"
+read a <<< "*"; echo "[$a]"
+read a b <<< '$HOME `x`'; echo "[$a][$b]"
+x=1; read a <<< "$x"; echo "[$a]"
+#--- read local scope
+f() { local v; read v <<< "in-f"; echo "[$v]"; }; f; echo "[${v-unset}]"
+f() { read v <<< "global"; }; f; echo "[$v]"
+IFS=: f() { read a b <<< "p:q"; echo "[$a][$b]"; }; f
+#--- read in command forms
+echo "a b" | read x y; echo "[$x][$y]"
+echo "a b" | { read x y; echo "[$x][$y]"; }
+shopt -s lastpipe; echo "a b" | read x y; echo "[$x][$y]"
+x=$(echo "p q" | { read a b; echo "$b $a"; }); echo "$x"
+read x < <(echo "pf"); echo "[$x]"
+read x <<< "$(echo multi; echo line)"; echo "[$x]"
+read -r x <<'END'
+heredoc line
+END
+echo "[$x]"
+#--- mapfile basic
+mapfile arr <<< $'a\nb\nc'; declare -p arr
+mapfile -t arr <<< $'a\nb\nc'; declare -p arr
+printf 'x\ny' | { mapfile -t arr; declare -p arr; }
+printf 'x\ny\n' | { mapfile arr; declare -p arr; }
+mapfile -t < <(printf '1\n2\n'); declare -p MAPFILE
+mapfile -t arr </dev/null; declare -p arr; echo rc=$?
+mapfile -t arr <<< ""; declare -p arr
+printf '\n\n' | { mapfile -t arr; declare -p arr; }
+readarray -t arr <<< $'q\nr'; declare -p arr
+arr=(old); mapfile -t arr <<< $'n1\nn2'; declare -p arr
+#--- mapfile options
+mapfile -t -n 2 arr <<< $'a\nb\nc\nd'; declare -p arr
+mapfile -t -n 0 arr <<< $'a\nb'; declare -p arr
+mapfile -t -s 2 arr <<< $'a\nb\nc\nd'; declare -p arr
+mapfile -t -s 1 -n 2 arr <<< $'a\nb\nc\nd'; declare -p arr
+mapfile -t -s 10 arr <<< $'a\nb'; declare -p arr
+arr=(x y z); mapfile -t -O 1 arr <<< $'A\nB'; declare -p arr
+arr=(x y z); mapfile -t -O 5 arr <<< $'A\nB'; declare -p arr
+unset arr; mapfile -t -O 3 arr <<< $'A\nB'; declare -p arr
+mapfile -t -d , arr <<< "a,b,c"; declare -p arr
+mapfile -d , arr <<< "a,b,c"; declare -p arr
+printf 'a\0b\0c' | { mapfile -t -d '' arr; declare -p arr; }
+printf 'a\0b\0c\0' | { mapfile -d '' arr; declare -p arr | od -c | head -3; }
+printf 'a:b' | { mapfile -d : -t arr; declare -p arr; }
+printf 'one\ntwo\nthree\n' | { mapfile -t -n 1 first; cat; declare -p first; }
+printf 'k\n' | { mapfile -t 'a[1]'; echo rc=$?; }
+#--- mapfile callback
+cb() { echo "cb: idx=$1 line=$2"; }; mapfile -t -C cb -c 2 arr <<< $'1\n2\n3\n4\n5'; declare -p arr
+cb() { echo "cb: $1 [$2]"; }; mapfile -C cb -c 1 arr <<< $'x y\nz'; declare -p arr
+cb() { echo "cb: $1 [$2] n=${#arr[@]}"; }; mapfile -t -C cb -c 1 arr <<< $'a\nb'; declare -p arr
+mapfile -t -C 'echo cmd' -c 1 arr <<< $'a b\nc'; declare -p arr
+mapfile -t -c 0 arr <<< a; echo rc=$?
+mapfile -t -c x arr <<< a; echo rc=$?
+#--- mapfile errors
+mapfile -n x arr <<< a; echo rc=$?
+mapfile -n -1 arr <<< a; echo rc=$?
+mapfile -O x arr <<< a; echo rc=$?
+mapfile -O -1 arr <<< a; echo rc=$?
+mapfile -s x arr <<< a; echo rc=$?
+mapfile -u 9 arr; echo rc=$?
+mapfile -u x arr; echo rc=$?
+mapfile 1x <<< a; echo rc=$?
+mapfile 'a b' <<< a; echo rc=$?
+declare -A m; mapfile m <<< a; echo rc=$?
+readonly -a ro=(1); mapfile ro <<< a; echo rc=$?
+mapfile -z arr <<< a; echo rc=$?
+mapfile -d; echo rc=$?
+mapfile a b <<< "x"; declare -p a
+exec 3<<< $'f1\nf2'; mapfile -t -u 3 arr; declare -p arr; exec 3<&-
+mapfile -t arr < /nonexistent 2>&1; echo rc=$?
+mapfile -t arr < /; echo rc=$?
+#--- mapfile misc
+mapfile -t arr <<< $'tab\there\n  spaced  \nq"uote'; declare -p arr
+mapfile -t arr <<< $'é\n日本'; declare -p arr
+mapfile -t arr <<< $'a\n\nb'; echo "${#arr[@]}"; declare -p arr
+f() { local -a loc; mapfile -t loc <<< $'1\n2'; declare -p loc; }; f
+f() { mapfile -t g <<< "global"; }; f; declare -p g
+mapfile -t arr < <(printf '%s\n' {1..5}); echo "${arr[@]}"
+mapfile -t arr < <(seq 1 3); for i in "${!arr[@]}"; do echo "$i=${arr[$i]}"; done
+printf '1\n2\n3\n' > /tmp/mf-share.$$; { mapfile -t -n 1 a; mapfile -t b; } < /tmp/mf-share.$$; declare -p a b; rm -f /tmp/mf-share.$$

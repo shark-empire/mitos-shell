@@ -1,113 +1,54 @@
-#![allow(dead_code)]
-mod builtins;
-mod completion;
-mod config;
-mod error;
-mod execution;
+//! MITOS Shell: a fast, low-memory shell with bash-compatible scripting.
+
+#![allow(dead_code, unused_imports, unused_variables)]
+
+mod bytes;
 mod expansion;
-mod lexer;
+mod ldouble;
 mod parser;
-mod permissions;
-mod process;
+mod quote;
 mod shell;
-mod terminal;
-mod util;
+mod sys;
+mod unparse;
 
-use execution::executor::Executor;
-use lexer::Lexer;
-use nix::sys::signal::{signal, SigHandler, Signal};
-use parser::Parser;
-use shell::session::Session;
-use std::fs;
-use std::sync::atomic::{AtomicBool, Ordering};
+use shell::startup::{parse_cli, Cli};
+use shell::Shell;
 
-pub static INTERRUPTED: AtomicBool = AtomicBool::new(false);
-pub static TERM_RECEIVED: AtomicBool = AtomicBool::new(false);
-pub static HUP_RECEIVED: AtomicBool = AtomicBool::new(false);
-
-extern "C" fn handle_int(_: nix::libc::c_int) {
-    INTERRUPTED.store(true, Ordering::SeqCst);
-}
-
-extern "C" fn handle_term(_: nix::libc::c_int) {
-    TERM_RECEIVED.store(true, Ordering::SeqCst);
-}
-
-extern "C" fn handle_hup(_: nix::libc::c_int) {
-    HUP_RECEIVED.store(true, Ordering::SeqCst);
-}
-
-fn install_signal_handlers() {
-    unsafe {
-        // Caught (rather than the default terminate-immediately action)
-        // so `exec_node`'s `check_pending_signal` gets a chance to run a
-        // registered `trap` before the shell decides how to respond.
-        let _ = signal(Signal::SIGINT, SigHandler::Handler(handle_int));
-        let _ = signal(Signal::SIGTERM, SigHandler::Handler(handle_term));
-        let _ = signal(Signal::SIGHUP, SigHandler::Handler(handle_hup));
-
-        // Ctrl-\ shouldn't dump core or kill the shell.
-        let _ = signal(Signal::SIGQUIT, SigHandler::SigIgn);
-
-        // Job control: the shell must ignore these itself so its own
-        // terminal operations (tcsetpgrp) and sometimes being in a
-        // background process group don't stop the shell process itself —
-        // only the job actually in the foreground process group receives
-        // these from the kernel's TTY line discipline.
-        let _ = signal(Signal::SIGTSTP, SigHandler::SigIgn);
-        let _ = signal(Signal::SIGTTIN, SigHandler::SigIgn);
-        let _ = signal(Signal::SIGTTOU, SigHandler::SigIgn);
+/// Runs the shell on a thread with a large stack, so that deeply nested scripts and recursive
+/// functions do not overflow the stack of the main thread. Signals are blocked on the main
+/// thread so that they arrive on (and interrupt the system calls of) the worker.
+fn run_on_big_stack(cli: Cli) -> i32 {
+    let saved = sys::block_all_signals();
+    // the stack is only reserved, not used, until a script recurses deeply
+    for mib in [256usize, 64, 16] {
+        let c = cli.clone();
+        let handle = std::thread::Builder::new().name("mitos".into()).stack_size(mib * 1024 * 1024).spawn(move || {
+            sys::sigmask(sys::SIG_SETMASK, &saved);
+            Shell::run_main(c)
+        });
+        if let Ok(h) = handle {
+            return h.join().unwrap_or(1);
+        }
     }
+    // no thread at all: run on the main stack
+    sys::sigmask(sys::SIG_SETMASK, &saved);
+    Shell::run_main(cli)
 }
 
 fn main() {
-    install_signal_handlers();
-
-    let args: Vec<String> = std::env::args().collect();
-
-    if args.len() > 1 {
-        // SCRIPT MODE: mitos script.sh arg1 arg2
-        let script_path = &args[1];
-        let script_args = args[2..].to_vec();
-
-        match fs::read_to_string(script_path) {
-            Ok(content) => {
-                let mut executor = Executor::new();
-                // Push script args into the base context
-                executor.push_context(script_args);
-
-                let tokens: Vec<_> = Lexer::new(&content).collect();
-                match Parser::new(tokens).parse() {
-                    Ok(ast) => {
-                        if let Ok(Some(code)) = executor.execute(ast) {
-                            executor.run_exit_trap();
-                            std::process::exit(code);
-                        }
-                        executor.run_exit_trap();
-                        std::process::exit(executor.last_status());
-                    }
-                    Err(e) => {
-                        eprintln!("mitos: {}: syntax error: {}", script_path, e);
-                        std::process::exit(2);
-                    }
-                }
+    let args: Vec<String> = std::env::args_os().map(|a| bytes::os_to_string(&a)).collect();
+    let cli = match parse_cli(args) {
+        Ok(c) => c,
+        Err(e) => {
+            if e.to_stdout {
+                print!("{}", e.text);
+            } else {
+                eprint!("{}", e.text);
             }
-            Err(e) => {
-                eprintln!("mitos: {}: {}", script_path, e);
-                std::process::exit(1);
-            }
+            std::process::exit(e.code);
         }
-    } else {
-        // INTERACTIVE MODE: Drop into REPL
-        match Session::init() {
-            Ok(mut session) => {
-                let code = session.run();
-                std::process::exit(code);
-            }
-            Err(e) => {
-                eprintln!("Failed to initialize MITOS shell: {}", e);
-                std::process::exit(1);
-            }
-        }
-    }
+    };
+    sys::init_locale();
+    let code = run_on_big_stack(cli);
+    std::process::exit(code);
 }
