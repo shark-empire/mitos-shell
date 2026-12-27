@@ -152,13 +152,12 @@ impl Shell {
             self.noerrexit -= 1;
         }
         let mut st = r?;
-        if single && (!matches!(p.cmds[0].kind, Kind::Simple(_)) || true) {
+        if single {
             self.pipestatus = vec![st];
         }
         if p.negate {
             st = if st == 0 { 1 } else { 0 };
-        } else if (!single || true) && (errexit_applies(&p.cmds[p.cmds.len() - 1].kind) || !single)
-        {
+        } else if errexit_applies(&p.cmds[p.cmds.len() - 1].kind) || !single {
             self.errexit_check(st)?;
         }
         if let Some((posix, t0, r0)) = timer {

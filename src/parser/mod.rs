@@ -751,6 +751,7 @@ impl Parser {
     }
 
     fn parse_while(&mut self, until: bool) -> PResult<Kind> {
+        // "while" and "until" are both five characters long
         for _ in 0..5 {
             self.next();
         }

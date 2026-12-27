@@ -445,7 +445,7 @@ impl Printer {
             }
             Kind::If { arms, otherwise } => {
                 // `elif` is printed as a nested `if` inside `else`
-                self.if_command(arms, otherwise.as_ref(), 0);
+                self.if_command(arms, otherwise.as_ref());
                 self.redirs(&c.redirs);
             }
             Kind::While { cond, body, until } => {
@@ -556,7 +556,7 @@ impl Printer {
         }
     }
 
-    fn if_command(&mut self, arms: &[(List, List)], otherwise: Option<&List>, depth: usize) {
+    fn if_command(&mut self, arms: &[(List, List)], otherwise: Option<&List>) {
         let (cond, body) = &arms[0];
         self.out.push_str("if ");
         self.skip_indent += 1;
@@ -571,7 +571,7 @@ impl Printer {
             self.newline("else\n");
             self.indentation += INDENT;
             self.indent(self.indentation);
-            self.if_command(&arms[1..], otherwise, depth + 1);
+            self.if_command(&arms[1..], otherwise);
             self.indentation -= INDENT;
         } else if let Some(o) = otherwise {
             self.semicolon();

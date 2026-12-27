@@ -319,10 +319,9 @@ impl Shell {
 
     /// The `name: line N: ` prefix of error messages.
     pub fn prefix(&self) -> String {
-        if self.mode.interactive
-            && ((self.src_stack.len() <= 1 && self.eval_depth == 0)
-                || (self.source_depth == 0 && self.func_depth() == 0))
-        {
+        let top_level = self.src_stack.len() <= 1 && self.eval_depth == 0;
+        let outside_calls = self.source_depth == 0 && self.func_depth() == 0;
+        if self.mode.interactive && (top_level || outside_calls) {
             format!("{}: ", basename(&self.arg0))
         } else {
             format!("{}: line {}: ", self.current_file(), self.lineno)

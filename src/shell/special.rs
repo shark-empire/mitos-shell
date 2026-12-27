@@ -148,11 +148,9 @@ impl Shell {
             }
             "BASH_SOURCE" => {
                 let mut m = BTreeMap::new();
-                let mut i = 0;
                 // the file each frame is executing, then the script itself
-                for k in (0..self.src_stack.len()).rev() {
-                    m.insert(i, self.src_stack[k].clone());
-                    i += 1;
+                for (i, source) in self.src_stack.iter().rev().enumerate() {
+                    m.insert(i as i64, source.clone());
                 }
                 if self.frames.is_empty() {
                     m.clear();

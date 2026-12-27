@@ -193,8 +193,7 @@ impl Parser {
         let mut lit = String::new();
         let mut depth = 0usize;
         let start = self.pos;
-        loop {
-            let Some(c) = self.peek() else { break };
+        while let Some(c) = self.peek() {
             if cx.parens {
                 match c {
                     '(' => {

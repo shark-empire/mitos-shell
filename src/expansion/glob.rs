@@ -580,11 +580,7 @@ pub fn expand(pattern: &str, o: &GlobOpts) -> Vec<String> {
     } else {
         comps.len() - 1
     };
-    for k in start..=last.max(start) {
-        if k > last {
-            break;
-        }
-        let comp = &comps[k];
+    for (k, comp) in comps.iter().enumerate().take(last + 1).skip(start) {
         let is_last = k == last;
         if comp.is_empty() {
             continue;

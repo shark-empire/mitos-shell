@@ -349,7 +349,8 @@ impl Shell {
             j.fg = false;
         }
         self.jobs.make_current(id);
-        if let Some(j) = self.jobs.get(id).cloned() {
+        let j = self.jobs.get(id).cloned();
+        if let Some(j) = j {
             // `[1]+ cmd &` (no status column)
             let marker = if self.jobs.current == Some(id) {
                 '+'
@@ -543,17 +544,13 @@ impl Shell {
 
     /// Waits until the job `id` is done (or stopped); returns its status (or that of `pid`).
     fn wait_for(&mut self, id: u32, pid: i32) -> R<(i32, bool)> {
-        loop {
-            let (state, running_pid) = match self.jobs.get(id) {
-                Some(j) => (
-                    j.state(),
-                    j.procs
-                        .iter()
-                        .find(|x| x.state == PState::Running)
-                        .map(|x| x.pid),
-                ),
-                None => break,
-            };
+        while let Some(j) = self.jobs.get(id) {
+            let state = j.state();
+            let running_pid = j
+                .procs
+                .iter()
+                .find(|x| x.state == PState::Running)
+                .map(|x| x.pid);
             if state != JState::Running {
                 break;
             }
@@ -1001,8 +998,8 @@ impl Shell {
                 out.push_str(&line("EXIT", a));
             }
         }
-        for sig in 1..=64usize {
-            if let Some(a) = &self.traps.sigs[sig] {
+        for (sig, action) in self.traps.sigs.iter().enumerate().take(65).skip(1) {
+            if let Some(a) = action {
                 if want(&TrapSpec::Sig(sig as i32)) {
                     out.push_str(&line(&name_of_trap_signal(sig as i32), a));
                 }

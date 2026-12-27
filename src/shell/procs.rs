@@ -274,9 +274,9 @@ impl Shell {
         self.coprocs.clear();
         self.procsub_pids.clear();
         // traps that run commands are not inherited; ignored signals stay ignored
-        for sig in 1..=64usize {
-            if let Some(Action::Run(_)) = self.traps.sigs[sig] {
-                self.traps.sigs[sig] = None;
+        for action in self.traps.sigs.iter_mut().take(65).skip(1) {
+            if matches!(action, Some(Action::Run(_))) {
+                *action = None;
             }
         }
         self.traps.exit = None;
@@ -314,8 +314,8 @@ impl Shell {
                 }
             }
         }
-        for sig in 1..=64usize {
-            if let Some(Action::Run(_)) = self.traps.sigs[sig] {
+        for (sig, action) in self.traps.sigs.iter().enumerate().take(65).skip(1) {
+            if let Some(Action::Run(_)) = action {
                 traps::default(sig as i32);
             }
         }
@@ -366,17 +366,13 @@ impl Shell {
         if monitor {
             self.give_terminal(pgid);
         }
-        loop {
-            let (state, first_running) = match self.jobs.get(id) {
-                Some(j) => (
-                    j.state(),
-                    j.procs
-                        .iter()
-                        .find(|p| p.state == PState::Running)
-                        .map(|p| p.pid),
-                ),
-                None => break,
-            };
+        while let Some(j) = self.jobs.get(id) {
+            let state = j.state();
+            let first_running = j
+                .procs
+                .iter()
+                .find(|p| p.state == PState::Running)
+                .map(|p| p.pid);
             if state != JState::Running {
                 break;
             }
@@ -475,7 +471,7 @@ impl Shell {
                 desc.push_str(" (core dumped)");
             }
             if self.mode.interactive {
-                self.err(&format!("{}{}\n", desc, ""));
+                self.err(&format!("{}\n", desc));
             } else {
                 let pid = job.procs.last().map(|p| p.pid).unwrap_or(0);
                 let line = format!("{}{} {:<20} {}\n", self.prefix(), pid, desc, job.text);
@@ -974,7 +970,7 @@ impl Shell {
             sys::dup_min(2, 100, true).or_else(|_| sys::dup_min(2, 10, true))
         } else {
             match sys::open_(&bytes::cstring("/dev/tty"), sys::O_RDWR | sys::O_CLOEXEC, 0) {
-                Ok(fd) => sys::dup_min(fd, 100, true).inspect(|n| {
+                Ok(fd) => sys::dup_min(fd, 100, true).inspect(|_| {
                     sys::close_(fd);
                 }),
                 Err(e) => Err(e),
@@ -1029,11 +1025,11 @@ pub fn edit_distance(a: &str, b: &str, limit: usize) -> Option<usize> {
         return None;
     }
     let mut d = vec![vec![0usize; b.len() + 1]; a.len() + 1];
-    for i in 0..=a.len() {
-        d[i][0] = i;
+    for (i, row) in d.iter_mut().enumerate() {
+        row[0] = i;
     }
-    for j in 0..=b.len() {
-        d[0][j] = j;
+    for (j, cell) in d[0].iter_mut().enumerate() {
+        *cell = j;
     }
     for i in 1..=a.len() {
         for j in 1..=b.len() {

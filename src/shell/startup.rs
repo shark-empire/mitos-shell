@@ -59,8 +59,10 @@ fn usage_text(name: &str) -> String {
 
 /// Parses the command line the way bash does: options, then `-c string [name]` or a script.
 pub fn parse_cli(argv: Vec<String>) -> Result<Cli, CliExit> {
-    let mut cli = Cli::default();
-    cli.argv0 = argv.first().cloned().unwrap_or_else(|| "mitos".to_string());
+    let mut cli = Cli {
+        argv0: argv.first().cloned().unwrap_or_else(|| "mitos".to_string()),
+        ..Cli::default()
+    };
     let name = basename(cli.argv0.trim_start_matches('-')).to_string();
     let fail = |text: String| CliExit {
         text,

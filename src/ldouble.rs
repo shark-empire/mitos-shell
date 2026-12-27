@@ -51,13 +51,9 @@ impl Big {
     /// Whether any of the lowest `n` bits is set.
     pub fn low_bits_nonzero(&self, n: usize) -> bool {
         let full = n / 32;
-        for i in 0..full.min(self.0.len()) {
-            if self.0[i] != 0 {
-                return true;
-            }
-        }
         let rem = n % 32;
-        rem > 0 && full < self.0.len() && self.0[full] & ((1u32 << rem) - 1) != 0
+        self.0.iter().take(full).any(|&w| w != 0)
+            || (rem > 0 && full < self.0.len() && self.0[full] & ((1u32 << rem) - 1) != 0)
     }
 
     pub fn mul_small(&mut self, m: u32) {

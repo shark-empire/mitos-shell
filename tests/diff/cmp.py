@@ -73,7 +73,7 @@ def normalize(text, d, base_name):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mitos", default="/home/claude/work/sandbox/target/debug/mitos-shell")
+    ap.add_argument("--mitos", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "target", "release", "mitos-shell"))
     ap.add_argument("--bash", default="/usr/bin/bash")
     ap.add_argument("--mode", default="file", choices=["file", "c", "stdin"])
     ap.add_argument("-v", action="store_true", help="show passing sections too")

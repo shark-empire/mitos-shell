@@ -772,18 +772,6 @@ pub enum Disposition {
     Catch(extern "C" fn(c_int)),
 }
 
-impl PartialEq for Disposition {
-    fn eq(&self, other: &Self) -> bool {
-        match (self, other) {
-            (Self::Default, Self::Default) | (Self::Ignore, Self::Ignore) => true,
-            (Self::Catch(a), Self::Catch(b)) => std::ptr::fn_addr_eq(*a, *b),
-            _ => false,
-        }
-    }
-}
-
-impl Eq for Disposition {}
-
 pub fn set_disposition(sig: i32, d: Disposition) -> io::Result<()> {
     let handler = match d {
         Disposition::Default => 0usize,
@@ -976,7 +964,7 @@ static UTF8_LOCALE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 /// Switches the C library to the locale named by the environment.
 pub fn init_locale() {
     unsafe {
-        setlocale(6, b"\0".as_ptr() as *const c_char);
+        setlocale(6, c"".as_ptr());
     }
     detect_utf8();
 }
