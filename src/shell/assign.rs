@@ -46,7 +46,10 @@ impl Shell {
     }
 
     pub fn var_str_plain(&self, name: &str) -> Option<String> {
-        self.vars.get(name).and_then(|v| v.scalar()).map(|s| s.to_string())
+        self.vars
+            .get(name)
+            .and_then(|v| v.scalar())
+            .map(|s| s.to_string())
     }
 
     /// The value of `$name`.
@@ -72,10 +75,18 @@ impl Shell {
 
     /// The value as the expansion code needs it (`None` when unset).
     pub fn value_of(&mut self, name: &str) -> Option<Cow<'_, Value>> {
-        let (n, _) = if self.vars.get(name).is_some_and(|v| v.attrs & NAMEREF != 0) { self.resolve_ref(name) } else { (name.to_string(), None) };
+        let (n, _) = if self.vars.get(name).is_some_and(|v| v.attrs & NAMEREF != 0) {
+            self.resolve_ref(name)
+        } else {
+            (name.to_string(), None)
+        };
         if self.vars.get(&n).is_some() {
             let v = self.vars.get(&n).unwrap();
-            return if v.is_set() { Some(Cow::Borrowed(&v.value)) } else { None };
+            return if v.is_set() {
+                Some(Cow::Borrowed(&v.value))
+            } else {
+                None
+            };
         }
         if let Some(a) = self.dynamic_array(&n) {
             return Some(Cow::Owned(Value::Arr(a)));
@@ -91,7 +102,11 @@ impl Shell {
         let v = self.value_of(name)?;
         match (&*v, key) {
             (Value::Arr(m), Key::Idx(i)) => {
-                let idx = if *i < 0 { m.keys().next_back().map(|k| k + 1 + i)? } else { *i };
+                let idx = if *i < 0 {
+                    m.keys().next_back().map(|k| k + 1 + i)?
+                } else {
+                    *i
+                };
                 m.get(&idx).cloned()
             }
             (Value::Assoc(m), Key::Str(k)) => m.get(k).cloned(),
@@ -134,7 +149,13 @@ impl Shell {
     }
 
     /// `name=value` (or `+=`), element `key` when given. Returns false if the assignment was refused.
-    pub fn assign_var(&mut self, name: &str, key: Option<Key>, value: String, append: bool) -> R<bool> {
+    pub fn assign_var(
+        &mut self,
+        name: &str,
+        key: Option<Key>,
+        value: String,
+        append: bool,
+    ) -> R<bool> {
         let (name, ref_sub) = self.resolve_ref(name);
         let name = name.as_str();
         let mut key = key;
@@ -149,7 +170,11 @@ impl Shell {
                 self.seed_random(value.trim().parse::<i64>().unwrap_or(0) as u64);
                 return Ok(true);
             }
-            "SRANDOM" | "EPOCHSECONDS" | "EPOCHREALTIME" | "BASHPID" | "BASH_SUBSHELL" | "BASH_COMMAND" | "HISTCMD" | "FUNCNAME" | "BASH_SOURCE" | "BASH_LINENO" | "GROUPS" | "DIRSTACK" if self.vars.get(name).is_none() => {
+            "SRANDOM" | "EPOCHSECONDS" | "EPOCHREALTIME" | "BASHPID" | "BASH_SUBSHELL"
+            | "BASH_COMMAND" | "HISTCMD" | "FUNCNAME" | "BASH_SOURCE" | "BASH_LINENO"
+            | "GROUPS" | "DIRSTACK"
+                if self.vars.get(name).is_none() =>
+            {
                 return Ok(true);
             }
             "LINENO" => {
@@ -167,7 +192,8 @@ impl Shell {
         if !self.check_writable(name) {
             return Ok(false);
         }
-        let attrs = self.vars.get(name).map(|v| v.attrs).unwrap_or(0) | if self.opts.allexport { EXPORT } else { 0 };
+        let attrs = self.vars.get(name).map(|v| v.attrs).unwrap_or(0)
+            | if self.opts.allexport { EXPORT } else { 0 };
         let integer = attrs & INTEGER != 0;
         // convert the value according to the attributes
         let conv = |sh: &mut Shell, s: String| -> R<String> {
@@ -182,33 +208,72 @@ impl Shell {
             None => {
                 let existing = self.vars.get(name).cloned();
                 match existing {
-                    Some(Var { value: Value::Arr(mut m), attrs: a }) => {
+                    Some(Var {
+                        value: Value::Arr(mut m),
+                        attrs: a,
+                    }) => {
                         let nv = if append && integer {
                             let old = m.get(&0).and_then(|s| s.parse::<i64>().ok()).unwrap_or(0);
                             (old + self.eval_arith(&value)?).to_string()
                         } else {
                             let c = conv(self, value)?;
-                            if append { format!("{}{}", m.get(&0).cloned().unwrap_or_default(), c) } else { c }
+                            if append {
+                                format!("{}{}", m.get(&0).cloned().unwrap_or_default(), c)
+                            } else {
+                                c
+                            }
                         };
                         m.insert(0, nv);
-                        self.vars.store(name, Var { value: Value::Arr(m), attrs: a | (attrs & EXPORT) });
+                        self.vars.store(
+                            name,
+                            Var {
+                                value: Value::Arr(m),
+                                attrs: a | (attrs & EXPORT),
+                            },
+                        );
                     }
-                    Some(Var { value: Value::Assoc(mut m), attrs: a }) => {
+                    Some(Var {
+                        value: Value::Assoc(mut m),
+                        attrs: a,
+                    }) => {
                         let c = conv(self, value)?;
-                        let nv = if append { format!("{}{}", m.get("0").cloned().unwrap_or_default(), c) } else { c };
+                        let nv = if append {
+                            format!("{}{}", m.get("0").cloned().unwrap_or_default(), c)
+                        } else {
+                            c
+                        };
                         m.insert("0".to_string(), nv);
-                        self.vars.store(name, Var { value: Value::Assoc(m), attrs: a });
+                        self.vars.store(
+                            name,
+                            Var {
+                                value: Value::Assoc(m),
+                                attrs: a,
+                            },
+                        );
                     }
                     other => {
-                        let old = other.as_ref().and_then(|v| v.scalar().map(|s| s.to_string())).unwrap_or_default();
+                        let old = other
+                            .as_ref()
+                            .and_then(|v| v.scalar().map(|s| s.to_string()))
+                            .unwrap_or_default();
                         let nv = if append && integer {
                             (old.parse::<i64>().unwrap_or(0) + self.eval_arith(&value)?).to_string()
                         } else {
                             let c = conv(self, value)?;
-                            if append { format!("{}{}", old, c) } else { c }
+                            if append {
+                                format!("{}{}", old, c)
+                            } else {
+                                c
+                            }
                         };
                         let a = other.map(|v| v.attrs).unwrap_or(0) | (attrs & EXPORT);
-                        self.vars.store(name, Var { value: Value::Str(nv), attrs: a });
+                        self.vars.store(
+                            name,
+                            Var {
+                                value: Value::Str(nv),
+                                attrs: a,
+                            },
+                        );
                     }
                 }
             }
@@ -233,14 +298,22 @@ impl Shell {
                     }
                     _ => {}
                 }
-                let new_attrs = a | if matches!(val, Value::Arr(_)) { ARRAY } else { ASSOC } | (attrs & EXPORT);
+                let new_attrs =
+                    a | if matches!(val, Value::Arr(_)) {
+                        ARRAY
+                    } else {
+                        ASSOC
+                    } | (attrs & EXPORT);
                 match (&mut val, k) {
                     (Value::Arr(m), Key::Idx(i)) => {
                         let idx = if i < 0 {
                             match m.keys().next_back() {
                                 Some(mx) if mx + 1 + i >= 0 => mx + 1 + i,
                                 _ => {
-                                    self.builtin_msg(name, &format!("[{}]: bad array subscript", i));
+                                    self.builtin_msg(
+                                        name,
+                                        &format!("[{}]: bad array subscript", i),
+                                    );
                                     self.status = 1;
                                     return Ok(false);
                                 }
@@ -249,28 +322,48 @@ impl Shell {
                             i
                         };
                         let nv = if append && integer {
-                            (m.get(&idx).and_then(|s| s.parse::<i64>().ok()).unwrap_or(0) + self.eval_arith(&value)?).to_string()
+                            (m.get(&idx).and_then(|s| s.parse::<i64>().ok()).unwrap_or(0)
+                                + self.eval_arith(&value)?)
+                            .to_string()
                         } else {
                             let c = conv(self, value)?;
-                            if append { format!("{}{}", m.get(&idx).cloned().unwrap_or_default(), c) } else { c }
+                            if append {
+                                format!("{}{}", m.get(&idx).cloned().unwrap_or_default(), c)
+                            } else {
+                                c
+                            }
                         };
                         m.insert(idx, nv);
                     }
                     (Value::Assoc(m), Key::Str(s)) => {
                         let c = conv(self, value)?;
-                        let nv = if append { format!("{}{}", m.get(&s).cloned().unwrap_or_default(), c) } else { c };
+                        let nv = if append {
+                            format!("{}{}", m.get(&s).cloned().unwrap_or_default(), c)
+                        } else {
+                            c
+                        };
                         m.insert(s, nv);
                     }
                     (Value::Assoc(m), Key::Idx(i)) => {
                         let s = i.to_string();
                         let c = conv(self, value)?;
-                        let nv = if append { format!("{}{}", m.get(&s).cloned().unwrap_or_default(), c) } else { c };
+                        let nv = if append {
+                            format!("{}{}", m.get(&s).cloned().unwrap_or_default(), c)
+                        } else {
+                            c
+                        };
                         m.insert(s, nv);
                     }
                     (Value::Arr(_), Key::Str(_)) => {}
                     _ => {}
                 }
-                self.vars.store(name, Var { value: val, attrs: new_attrs });
+                self.vars.store(
+                    name,
+                    Var {
+                        value: val,
+                        attrs: new_attrs,
+                    },
+                );
             }
         }
         self.after_assign(name);
@@ -279,7 +372,10 @@ impl Shell {
 
     /// Plain `name=value`.
     pub fn set_var(&mut self, name: &str, value: &str) -> bool {
-        matches!(self.assign_var(name, None, value.to_string(), false), Ok(true))
+        matches!(
+            self.assign_var(name, None, value.to_string(), false),
+            Ok(true)
+        )
     }
 
     /// Sets a variable without attribute processing (used for the shell's own variables).
@@ -296,20 +392,31 @@ impl Shell {
                 v.value = Value::Str(value.to_string());
                 v.attrs |= EXPORT;
             }
-            None => self.vars.set_global(name, Var::new(Value::Str(value.to_string()), EXPORT)),
+            None => self
+                .vars
+                .set_global(name, Var::new(Value::Str(value.to_string()), EXPORT)),
         }
     }
 
     /// Replaces a whole array: `name=(...)`.
-    pub fn assign_array(&mut self, name: &str, elems: Vec<(Option<Key>, String)>, append: bool, assoc: bool) -> R<bool> {
+    pub fn assign_array(
+        &mut self,
+        name: &str,
+        elems: Vec<(Option<Key>, String)>,
+        append: bool,
+        assoc: bool,
+    ) -> R<bool> {
         let (name, _) = self.resolve_ref(name);
         let name = name.as_str();
         if !self.check_writable(name) {
             return Ok(false);
         }
         let existing = self.vars.get(name).cloned();
-        let attrs = existing.as_ref().map(|v| v.attrs).unwrap_or(0) | if self.opts.allexport { EXPORT } else { 0 };
-        let is_assoc = assoc || attrs & ASSOC != 0 || matches!(existing.as_ref().map(|v| &v.value), Some(Value::Assoc(_)));
+        let attrs = existing.as_ref().map(|v| v.attrs).unwrap_or(0)
+            | if self.opts.allexport { EXPORT } else { 0 };
+        let is_assoc = assoc
+            || attrs & ASSOC != 0
+            || matches!(existing.as_ref().map(|v| &v.value), Some(Value::Assoc(_)));
         let integer = attrs & INTEGER != 0;
         let conv = |sh: &mut Shell, s: String| -> R<String> {
             if integer {
@@ -320,7 +427,13 @@ impl Shell {
         };
         if is_assoc {
             let mut m: BTreeMap<String, String> = match (&existing, append) {
-                (Some(Var { value: Value::Assoc(m), .. }), true) => m.clone(),
+                (
+                    Some(Var {
+                        value: Value::Assoc(m),
+                        ..
+                    }),
+                    true,
+                ) => m.clone(),
                 _ => BTreeMap::new(),
             };
             let mut next_pending: Option<String> = None;
@@ -349,11 +462,29 @@ impl Shell {
             if let Some(key) = next_pending {
                 m.insert(key, String::new());
             }
-            self.vars.store(name, Var { value: Value::Assoc(m), attrs: (attrs | ASSOC) & !ARRAY });
+            self.vars.store(
+                name,
+                Var {
+                    value: Value::Assoc(m),
+                    attrs: (attrs | ASSOC) & !ARRAY,
+                },
+            );
         } else {
             let mut m: BTreeMap<i64, String> = match (&existing, append) {
-                (Some(Var { value: Value::Arr(m), .. }), true) => m.clone(),
-                (Some(Var { value: Value::Str(s), .. }), true) => {
+                (
+                    Some(Var {
+                        value: Value::Arr(m),
+                        ..
+                    }),
+                    true,
+                ) => m.clone(),
+                (
+                    Some(Var {
+                        value: Value::Str(s),
+                        ..
+                    }),
+                    true,
+                ) => {
                     let mut m = BTreeMap::new();
                     m.insert(0, s.clone());
                     m
@@ -378,7 +509,13 @@ impl Shell {
                 m.insert(idx, c);
                 next = idx + 1;
             }
-            self.vars.store(name, Var { value: Value::Arr(m), attrs: (attrs | ARRAY) & !ASSOC });
+            self.vars.store(
+                name,
+                Var {
+                    value: Value::Arr(m),
+                    attrs: (attrs | ARRAY) & !ASSOC,
+                },
+            );
         }
         self.after_assign(name);
         Ok(true)
@@ -407,7 +544,11 @@ impl Shell {
                 if let Some(v) = self.vars.get_mut(name) {
                     match (&mut v.value, k) {
                         (Value::Arr(m), Key::Idx(i)) => {
-                            let idx = if i < 0 { m.keys().next_back().map(|mx| mx + 1 + i).unwrap_or(-1) } else { i };
+                            let idx = if i < 0 {
+                                m.keys().next_back().map(|mx| mx + 1 + i).unwrap_or(-1)
+                            } else {
+                                i
+                            };
                             m.remove(&idx);
                         }
                         (Value::Assoc(m), Key::Str(s)) => {

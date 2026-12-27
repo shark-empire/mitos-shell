@@ -13,7 +13,28 @@ fn lstat(path: &str) -> Option<fs::Metadata> {
 }
 
 pub fn is_file_unary(op: &str) -> bool {
-    matches!(op, "-a" | "-b" | "-c" | "-d" | "-e" | "-f" | "-g" | "-h" | "-k" | "-p" | "-r" | "-s" | "-u" | "-w" | "-x" | "-G" | "-L" | "-N" | "-O" | "-S")
+    matches!(
+        op,
+        "-a" | "-b"
+            | "-c"
+            | "-d"
+            | "-e"
+            | "-f"
+            | "-g"
+            | "-h"
+            | "-k"
+            | "-p"
+            | "-r"
+            | "-s"
+            | "-u"
+            | "-w"
+            | "-x"
+            | "-G"
+            | "-L"
+            | "-N"
+            | "-O"
+            | "-S"
+    )
 }
 
 /// Evaluates a file test. `None` when `op` is not one.
@@ -41,7 +62,9 @@ pub fn file_unary(op: &str, path: &str) -> Option<bool> {
         "-G" => stat(path).is_some_and(|m| m.gid() == sys::getegid_()),
         "-O" => stat(path).is_some_and(|m| m.uid() == sys::geteuid_()),
         "-S" => stat(path).is_some_and(|m| m.file_type().is_socket()),
-        "-N" => stat(path).is_some_and(|m| m.mtime() > m.atime() || (m.mtime() == m.atime() && m.mtime_nsec() > m.atime_nsec())),
+        "-N" => stat(path).is_some_and(|m| {
+            m.mtime() > m.atime() || (m.mtime() == m.atime() && m.mtime_nsec() > m.atime_nsec())
+        }),
         _ => return None,
     })
 }
@@ -67,12 +90,56 @@ pub fn file_binary(op: &str, a: &str, b: &str) -> bool {
 }
 
 fn is_binop(s: &str) -> bool {
-    matches!(s, "=" | "==" | "!=" | "<" | ">" | "-eq" | "-ne" | "-lt" | "-le" | "-gt" | "-ge" | "-nt" | "-ot" | "-ef")
+    matches!(
+        s,
+        "=" | "=="
+            | "!="
+            | "<"
+            | ">"
+            | "-eq"
+            | "-ne"
+            | "-lt"
+            | "-le"
+            | "-gt"
+            | "-ge"
+            | "-nt"
+            | "-ot"
+            | "-ef"
+    )
 }
 
 fn is_unop(s: &str) -> bool {
     let b = s.as_bytes();
-    b.len() == 2 && b[0] == b'-' && matches!(b[1], b'a' | b'b' | b'c' | b'd' | b'e' | b'f' | b'g' | b'h' | b'k' | b'n' | b'o' | b'p' | b'r' | b's' | b't' | b'u' | b'v' | b'w' | b'x' | b'z' | b'G' | b'L' | b'N' | b'O' | b'R' | b'S')
+    b.len() == 2
+        && b[0] == b'-'
+        && matches!(
+            b[1],
+            b'a' | b'b'
+                | b'c'
+                | b'd'
+                | b'e'
+                | b'f'
+                | b'g'
+                | b'h'
+                | b'k'
+                | b'n'
+                | b'o'
+                | b'p'
+                | b'r'
+                | b's'
+                | b't'
+                | b'u'
+                | b'v'
+                | b'w'
+                | b'x'
+                | b'z'
+                | b'G'
+                | b'L'
+                | b'N'
+                | b'O'
+                | b'R'
+                | b'S'
+        )
 }
 
 struct T<'a> {
@@ -112,7 +179,11 @@ impl<'a> T<'a> {
             },
             "-o" => self.sh.opts.get(a).unwrap_or(false),
             "-v" => self.sh.test_var_set(a),
-            "-R" => self.sh.vars.get(a).is_some_and(|v| v.attrs & NAMEREF != 0 && v.is_set()),
+            "-R" => self
+                .sh
+                .vars
+                .get(a)
+                .is_some_and(|v| v.attrs & NAMEREF != 0 && v.is_set()),
             _ => file_unary(op, a).unwrap_or(false),
         })
     }
@@ -279,7 +350,12 @@ impl Shell {
             return 1;
         }
         let n = argv.len();
-        let mut t = T { sh: self, argv, pos: 0, err: None };
+        let mut t = T {
+            sh: self,
+            argv,
+            pos: 0,
+            err: None,
+        };
         let r: TR = match n {
             1 => Ok(!t.argv[0].is_empty()),
             2 => t.two(),

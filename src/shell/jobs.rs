@@ -45,7 +45,11 @@ impl Job {
     pub fn state(&self) -> JState {
         if self.procs.iter().any(|p| p.state == PState::Running) {
             JState::Running
-        } else if self.procs.iter().any(|p| matches!(p.state, PState::Stopped(_))) {
+        } else if self
+            .procs
+            .iter()
+            .any(|p| matches!(p.state, PState::Stopped(_)))
+        {
             JState::Stopped
         } else {
             JState::Done
@@ -120,7 +124,13 @@ impl Jobs {
         self.list.push(Job {
             id,
             pgid,
-            procs: pids.iter().map(|&pid| Proc { pid, state: PState::Running }).collect(),
+            procs: pids
+                .iter()
+                .map(|&pid| Proc {
+                    pid,
+                    state: PState::Running,
+                })
+                .collect(),
             text: text.to_string(),
             notified: false,
             fg,
@@ -156,12 +166,19 @@ impl Jobs {
     }
 
     pub fn index_of_pid(&self, pid: i32) -> Option<usize> {
-        self.list.iter().position(|j| j.procs.iter().any(|p| p.pid == pid))
+        self.list
+            .iter()
+            .position(|j| j.procs.iter().any(|p| p.pid == pid))
     }
 
     pub fn remove(&mut self, id: u32) {
         if let Some(j) = self.get(id) {
-            let rec: Vec<(i32, i32)> = j.procs.iter().zip(j.statuses()).map(|(p, s)| (p.pid, s)).collect();
+            let rec: Vec<(i32, i32)> = j
+                .procs
+                .iter()
+                .zip(j.statuses())
+                .map(|(p, s)| (p.pid, s))
+                .collect();
             for r in rec {
                 self.done.push_back(r);
             }
@@ -178,11 +195,21 @@ impl Jobs {
         }
         if self.previous.is_none() {
             // the most recent other job becomes the previous one
-            self.previous = self.list.iter().rev().map(|j| j.id).find(|&i| Some(i) != self.current);
+            self.previous = self
+                .list
+                .iter()
+                .rev()
+                .map(|j| j.id)
+                .find(|&i| Some(i) != self.current);
         }
         if self.current.is_none() {
             self.current = self.list.last().map(|j| j.id);
-            self.previous = self.list.iter().rev().map(|j| j.id).find(|&i| Some(i) != self.current);
+            self.previous = self
+                .list
+                .iter()
+                .rev()
+                .map(|j| j.id)
+                .find(|&i| Some(i) != self.current);
         }
     }
 
@@ -196,13 +223,28 @@ impl Jobs {
             return self.previous.ok_or_else(|| "no previous job".to_string());
         }
         if let Ok(n) = s.parse::<u32>() {
-            return if self.get(n).is_some() { Ok(n) } else { Err("no such job".to_string()) };
+            return if self.get(n).is_some() {
+                Ok(n)
+            } else {
+                Err("no such job".to_string())
+            };
         }
         let (needle, anywhere) = match s.strip_prefix('?') {
             Some(r) => (r, true),
             None => (s, false),
         };
-        let mut found: Vec<u32> = self.list.iter().filter(|j| if anywhere { j.text.contains(needle) } else { j.text.starts_with(needle) }).map(|j| j.id).collect();
+        let mut found: Vec<u32> = self
+            .list
+            .iter()
+            .filter(|j| {
+                if anywhere {
+                    j.text.contains(needle)
+                } else {
+                    j.text.starts_with(needle)
+                }
+            })
+            .map(|j| j.id)
+            .collect();
         match found.len() {
             0 => Err("no such job".to_string()),
             1 => Ok(found.remove(0)),

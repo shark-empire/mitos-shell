@@ -3,8 +3,13 @@
 use super::ast::*;
 use super::*;
 
-const UNARY: &[&str] = &["-a", "-b", "-c", "-d", "-e", "-f", "-g", "-h", "-k", "-p", "-r", "-s", "-t", "-u", "-w", "-x", "-G", "-L", "-N", "-O", "-S", "-z", "-n", "-o", "-v", "-R"];
-const BINARY: &[&str] = &["==", "=", "!=", "=~", "<", ">", "-eq", "-ne", "-lt", "-le", "-gt", "-ge", "-nt", "-ot", "-ef"];
+const UNARY: &[&str] = &[
+    "-a", "-b", "-c", "-d", "-e", "-f", "-g", "-h", "-k", "-p", "-r", "-s", "-t", "-u", "-w", "-x",
+    "-G", "-L", "-N", "-O", "-S", "-z", "-n", "-o", "-v", "-R",
+];
+const BINARY: &[&str] = &[
+    "==", "=", "!=", "=~", "<", ">", "-eq", "-ne", "-lt", "-le", "-gt", "-ge", "-nt", "-ot", "-ef",
+];
 
 impl Parser {
     /// After `[[`.
@@ -21,7 +26,10 @@ impl Parser {
             let mut err = self.error("syntax error in conditional expression".to_string(), false);
             let tok = self.scan_cond_token();
             if !tok.is_empty() {
-                err.msg = format!("syntax error in conditional expression: unexpected token `{}'", tok);
+                err.msg = format!(
+                    "syntax error in conditional expression: unexpected token `{}'",
+                    tok
+                );
             }
             Err(err)
         }
@@ -93,14 +101,28 @@ impl Parser {
     fn cond_word(&mut self) -> PResult<Word> {
         self.cond_ws();
         if self.at_cond_end() || self.peek().is_none() {
-            return Err(if self.peek().is_none() { self.unexpected_eof() } else { self.error("syntax error in conditional expression".to_string(), false) });
+            return Err(if self.peek().is_none() {
+                self.unexpected_eof()
+            } else {
+                self.error("syntax error in conditional expression".to_string(), false)
+            });
         }
         match self.read_word()? {
             Some(w) => Ok(w),
             None => {
                 let tok = self.scan_cond_token();
-                let tok = if tok.is_empty() { self.peek().map(|c| c.to_string()).unwrap_or_default() } else { tok };
-                Err(self.error(format!("syntax error in conditional expression: unexpected token `{}'", tok), false))
+                let tok = if tok.is_empty() {
+                    self.peek().map(|c| c.to_string()).unwrap_or_default()
+                } else {
+                    tok
+                };
+                Err(self.error(
+                    format!(
+                        "syntax error in conditional expression: unexpected token `{}'",
+                        tok
+                    ),
+                    false,
+                ))
             }
         }
     }
@@ -108,10 +130,12 @@ impl Parser {
     /// An operator-looking token at the cursor that is not a word (for `<` and `>`).
     fn cond_peek_binary(&mut self) -> Option<String> {
         self.skip_blank();
-        if self.peek() == Some('<') && self.peek_at(1) != Some('<') && self.peek_at(1) != Some('&') {
+        if self.peek() == Some('<') && self.peek_at(1) != Some('<') && self.peek_at(1) != Some('&')
+        {
             return Some("<".into());
         }
-        if self.peek() == Some('>') && self.peek_at(1) != Some('>') && self.peek_at(1) != Some('&') {
+        if self.peek() == Some('>') && self.peek_at(1) != Some('>') && self.peek_at(1) != Some('&')
+        {
             return Some(">".into());
         }
         let m = self.mark();
@@ -138,7 +162,11 @@ impl Parser {
             let e = self.cond_or()?;
             self.cond_ws();
             if !self.eat(')') {
-                return Err(if self.peek().is_none() { self.unexpected_eof() } else { self.error("syntax error in conditional expression".to_string(), false) });
+                return Err(if self.peek().is_none() {
+                    self.unexpected_eof()
+                } else {
+                    self.error("syntax error in conditional expression".to_string(), false)
+                });
             }
             return Ok(e);
         }
@@ -148,8 +176,17 @@ impl Parser {
             if UNARY.contains(&op) {
                 let m = self.mark();
                 self.skip_blank();
-                let next_is_operand = !(self.peek().is_none() || self.at_cond_end() || self.looking_at("&&") || self.looking_at("||") || self.peek() == Some(')') || self.peek() == Some('\n'));
-                let binary_next = if next_is_operand { self.cond_peek_binary().is_some() } else { false };
+                let next_is_operand = !(self.peek().is_none()
+                    || self.at_cond_end()
+                    || self.looking_at("&&")
+                    || self.looking_at("||")
+                    || self.peek() == Some(')')
+                    || self.peek() == Some('\n'));
+                let binary_next = if next_is_operand {
+                    self.cond_peek_binary().is_some()
+                } else {
+                    false
+                };
                 // `[[ -f == x ]]` treats -f as a plain word compared with x
                 if next_is_operand && !binary_next {
                     self.reset(m);
@@ -171,7 +208,9 @@ impl Parser {
                 self.next();
             }
             let rhs = if op == "=~" {
-                self.read_regex_word()?.ok_or_else(|| self.error("syntax error in conditional expression".to_string(), false))?
+                self.read_regex_word()?.ok_or_else(|| {
+                    self.error("syntax error in conditional expression".to_string(), false)
+                })?
             } else {
                 self.cond_word()?
             };

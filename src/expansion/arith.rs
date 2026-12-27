@@ -145,7 +145,13 @@ impl<'a> Ev<'a> {
         if self.depth > 64 {
             return Err(("expression recursion level exceeded".to_string(), self.p));
         }
-        let mut sub = Ev { sh: &mut *self.sh, c: text.chars().collect(), p: 0, skip: self.skip, depth: self.depth + 1 };
+        let mut sub = Ev {
+            sh: &mut *self.sh,
+            c: text.chars().collect(),
+            p: 0,
+            skip: self.skip,
+            depth: self.depth + 1,
+        };
         sub.ws();
         if sub.p >= sub.c.len() {
             return Ok(0);
@@ -156,7 +162,10 @@ impl<'a> Ev<'a> {
                 sub.ws();
                 if sub.p < sub.c.len() {
                     let tok = sub.rest(sub.p);
-                    return Err((format!("syntax error in expression (error token is \"{}\")", tok), usize::MAX));
+                    return Err((
+                        format!("syntax error in expression (error token is \"{}\")", tok),
+                        usize::MAX,
+                    ));
                 }
                 Ok(v)
             }
@@ -214,7 +223,9 @@ impl<'a> Ev<'a> {
         let save = self.p;
         if let Some((name, sub)) = self.parse_lvalue() {
             self.ws();
-            const OPS: &[&str] = &["<<=", ">>=", "+=", "-=", "*=", "/=", "%=", "&=", "^=", "|=", "="];
+            const OPS: &[&str] = &[
+                "<<=", ">>=", "+=", "-=", "*=", "/=", "%=", "&=", "^=", "|=", "=",
+            ];
             for op in OPS {
                 if self.at(op) {
                     // `==` is a comparison
@@ -252,7 +263,11 @@ impl<'a> Ev<'a> {
                     }
                     return self.err("division by 0", at);
                 }
-                if op == "/" { a.wrapping_div(b) } else { a.wrapping_rem(b) }
+                if op == "/" {
+                    a.wrapping_div(b)
+                } else {
+                    a.wrapping_rem(b)
+                }
             }
             "<<" => a.wrapping_shl((b & 63) as u32),
             ">>" => a.wrapping_shr((b & 63) as u32),
@@ -488,7 +503,11 @@ impl<'a> Ev<'a> {
             if let Some((name, sub)) = self.parse_lvalue() {
                 let key = self.lvalue_key(&name, &sub)?;
                 let cur = self.get(&name, &key)?;
-                let v = if inc { cur.wrapping_add(1) } else { cur.wrapping_sub(1) };
+                let v = if inc {
+                    cur.wrapping_add(1)
+                } else {
+                    cur.wrapping_sub(1)
+                };
                 self.set(&name, key, v)?;
                 return Ok(v);
             }
@@ -529,7 +548,11 @@ impl<'a> Ev<'a> {
                 self.p += 2;
                 let key = self.lvalue_key(&name, &sub)?;
                 let cur = self.get(&name, &key)?;
-                let v = if inc { cur.wrapping_add(1) } else { cur.wrapping_sub(1) };
+                let v = if inc {
+                    cur.wrapping_add(1)
+                } else {
+                    cur.wrapping_sub(1)
+                };
                 self.set(&name, key, v)?;
                 return Ok(cur);
             }
@@ -543,7 +566,9 @@ impl<'a> Ev<'a> {
     fn primary(&mut self) -> AR<i64> {
         self.ws();
         let start = self.p;
-        let Some(c) = self.peek() else { return self.err("syntax error: operand expected", start) };
+        let Some(c) = self.peek() else {
+            return self.err("syntax error: operand expected", start);
+        };
         if c == '(' {
             self.p += 1;
             let v = self.comma()?;
@@ -571,18 +596,19 @@ impl<'a> Ev<'a> {
             }
         }
         let bad = |this: &Self, msg: &str| -> AR<i64> { this.err(msg, start) };
-        let (base, digits): (u32, &str) = if let Some(h) = tok.strip_prefix("0x").or_else(|| tok.strip_prefix("0X")) {
-            (16, h)
-        } else if let Some(i) = tok.find('#') {
-            match tok[..i].parse::<u32>() {
-                Ok(b) if (2..=64).contains(&b) => (b, &tok[i + 1..]),
-                _ => return bad(self, "invalid arithmetic base"),
-            }
-        } else if tok.len() > 1 && tok.starts_with('0') {
-            (8, &tok[1..])
-        } else {
-            (10, &tok[..])
-        };
+        let (base, digits): (u32, &str) =
+            if let Some(h) = tok.strip_prefix("0x").or_else(|| tok.strip_prefix("0X")) {
+                (16, h)
+            } else if let Some(i) = tok.find('#') {
+                match tok[..i].parse::<u32>() {
+                    Ok(b) if (2..=64).contains(&b) => (b, &tok[i + 1..]),
+                    _ => return bad(self, "invalid arithmetic base"),
+                }
+            } else if tok.len() > 1 && tok.starts_with('0') {
+                (8, &tok[1..])
+            } else {
+                (10, &tok[..])
+            };
         if digits.is_empty() {
             return bad(self, "invalid number");
         }
@@ -591,7 +617,11 @@ impl<'a> Ev<'a> {
             let d = match digit_val(ch) {
                 Some(d) if base <= 36 && (ch.is_ascii_alphabetic() || ch.is_ascii_digit()) => {
                     // for bases up to 36 letters are case-insensitive
-                    if ch.is_ascii_uppercase() { d - 26 } else { d }
+                    if ch.is_ascii_uppercase() {
+                        d - 26
+                    } else {
+                        d
+                    }
                 }
                 Some(d) if base > 36 => d,
                 _ => return bad(self, "value too great for base"),
@@ -613,12 +643,21 @@ impl Shell {
             return Ok(0);
         }
         let chars: Vec<char> = text.chars().collect();
-        let mut ev = Ev { sh: self, c: chars, p: 0, skip: 0, depth: 0 };
+        let mut ev = Ev {
+            sh: self,
+            c: chars,
+            p: 0,
+            skip: 0,
+            depth: 0,
+        };
         let res = ev.comma().and_then(|v| {
             ev.ws();
             if ev.p < ev.c.len() {
                 let tok = ev.rest(ev.p);
-                Err((format!("syntax error in expression (error token is \"{}\")", tok), usize::MAX))
+                Err((
+                    format!("syntax error in expression (error token is \"{}\")", tok),
+                    usize::MAX,
+                ))
             } else {
                 Ok(v)
             }
@@ -633,7 +672,11 @@ impl Shell {
                     format!("{} (error token is \"{}\")", msg, tok)
                 };
                 if !full.is_empty() {
-                    let line = if label.is_empty() { format!("{}: {}", text, full) } else { format!("{}: {}: {}", label, text, full) };
+                    let line = if label.is_empty() {
+                        format!("{}: {}", text, full)
+                    } else {
+                        format!("{}: {}: {}", label, text, full)
+                    };
                     self.msg(&line);
                 }
                 Err(())

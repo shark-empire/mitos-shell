@@ -62,7 +62,11 @@ pub fn parse_cli(argv: Vec<String>) -> Result<Cli, CliExit> {
     let mut cli = Cli::default();
     cli.argv0 = argv.first().cloned().unwrap_or_else(|| "mitos".to_string());
     let name = basename(cli.argv0.trim_start_matches('-')).to_string();
-    let fail = |text: String| CliExit { text, to_stdout: false, code: 2 };
+    let fail = |text: String| CliExit {
+        text,
+        to_stdout: false,
+        code: 2,
+    };
     if cli.argv0.starts_with('-') {
         cli.login = true;
     }
@@ -87,8 +91,20 @@ pub fn parse_cli(argv: Vec<String>) -> Result<Cli, CliExit> {
         }
         if let Some(long) = a.strip_prefix("--") {
             match long {
-                "version" => return Err(CliExit { text: version_text(), to_stdout: true, code: 0 }),
-                "help" => return Err(CliExit { text: usage_text(&name), to_stdout: true, code: 0 }),
+                "version" => {
+                    return Err(CliExit {
+                        text: version_text(),
+                        to_stdout: true,
+                        code: 0,
+                    })
+                }
+                "help" => {
+                    return Err(CliExit {
+                        text: usage_text(&name),
+                        to_stdout: true,
+                        code: 0,
+                    })
+                }
                 "login" => cli.login = true,
                 "noediting" => cli.noediting = true,
                 "noprofile" => cli.noprofile = true,
@@ -101,10 +117,24 @@ pub fn parse_cli(argv: Vec<String>) -> Result<Cli, CliExit> {
                     i += 1;
                     match argv.get(i) {
                         Some(f) => cli.rcfile = Some(f.clone()),
-                        None => return Err(fail(format!("{}: --{}: option requires an argument\n{}", name, long, usage_text(&name)))),
+                        None => {
+                            return Err(fail(format!(
+                                "{}: --{}: option requires an argument\n{}",
+                                name,
+                                long,
+                                usage_text(&name)
+                            )))
+                        }
                     }
                 }
-                _ => return Err(fail(format!("{}: --{}: invalid option\n{}", name, long, usage_text(&name)))),
+                _ => {
+                    return Err(fail(format!(
+                        "{}: --{}: invalid option\n{}",
+                        name,
+                        long,
+                        usage_text(&name)
+                    )))
+                }
             }
             i += 1;
             continue;
@@ -134,11 +164,27 @@ pub fn parse_cli(argv: Vec<String>) -> Result<Cli, CliExit> {
                                     cli.shopts.push((v.clone(), on));
                                 }
                             }
-                            None => return Err(fail(format!("{}: {}{}: option requires an argument\n{}", name, if on { '-' } else { '+' }, c, usage_text(&name)))),
+                            None => {
+                                return Err(fail(format!(
+                                    "{}: {}{}: option requires an argument\n{}",
+                                    name,
+                                    if on { '-' } else { '+' },
+                                    c,
+                                    usage_text(&name)
+                                )))
+                            }
                         }
                     }
                     c if "abefhkmntuvxBCEHPT".contains(c) => cli.set_letters.push((c, on)),
-                    _ => return Err(fail(format!("{}: {}{}: invalid option\n{}", name, if on { '-' } else { '+' }, c, usage_text(&name)))),
+                    _ => {
+                        return Err(fail(format!(
+                            "{}: {}{}: invalid option\n{}",
+                            name,
+                            if on { '-' } else { '+' },
+                            c,
+                            usage_text(&name)
+                        )))
+                    }
                 }
             }
             i += 1;
@@ -157,7 +203,13 @@ pub fn parse_cli(argv: Vec<String>) -> Result<Cli, CliExit> {
                     cli.args = operands[2..].to_vec();
                 }
             }
-            None => return Err(fail(format!("{}: -c: option requires an argument\n{}", name, usage_text(&name)))),
+            None => {
+                return Err(fail(format!(
+                    "{}: -c: option requires an argument\n{}",
+                    name,
+                    usage_text(&name)
+                )))
+            }
         }
     } else if !operands.is_empty() && !cli.stdin_mode {
         cli.script = Some(operands[0].clone());
@@ -190,7 +242,10 @@ pub struct StdinSource {
 
 impl StdinSource {
     pub fn new() -> StdinSource {
-        StdinSource { buf: Vec::new(), seekable: sys::seek(0, 0, 1).is_ok() }
+        StdinSource {
+            buf: Vec::new(),
+            seekable: sys::seek(0, 0, 1).is_ok(),
+        }
     }
 }
 
@@ -254,7 +309,10 @@ impl Shell {
                         let limit = self.ignoreeof_limit();
                         if limit > 0 && eof_count < limit {
                             eof_count += 1;
-                            self.err(&format!("Use \"{}\" to leave the shell.\n", if self.mode.login { "logout" } else { "exit" }));
+                            self.err(&format!(
+                                "Use \"{}\" to leave the shell.\n",
+                                if self.mode.login { "logout" } else { "exit" }
+                            ));
                             continue;
                         }
                         self.err("exit\n");
@@ -307,8 +365,19 @@ impl Shell {
                         if !self.text_is_complete(&pending) {
                             continue;
                         }
-                        let entry = history::join_lines(&lines, self.shopts.lithist || !self.shopts.cmdhist);
-                        let entry = if self.shopts.cmdhist || lines.len() == 1 { entry } else { lines.iter().map(|s| s.trim_end_matches('\n')).collect::<Vec<_>>().join("\n") };
+                        let entry = history::join_lines(
+                            &lines,
+                            self.shopts.lithist || !self.shopts.cmdhist,
+                        );
+                        let entry = if self.shopts.cmdhist || lines.len() == 1 {
+                            entry
+                        } else {
+                            lines
+                                .iter()
+                                .map(|s| s.trim_end_matches('\n'))
+                                .collect::<Vec<_>>()
+                                .join("\n")
+                        };
                         if self.opts.history {
                             self.record_history(&entry);
                         }
@@ -335,10 +404,19 @@ impl Shell {
 
     fn ignoreeof_limit(&mut self) -> u32 {
         if self.opts.ignoreeof {
-            return self.var_str("IGNOREEOF").and_then(|v| v.trim().parse::<u32>().ok()).unwrap_or(10).max(1);
+            return self
+                .var_str("IGNOREEOF")
+                .and_then(|v| v.trim().parse::<u32>().ok())
+                .unwrap_or(10)
+                .max(1);
         }
         match self.var_str("IGNOREEOF") {
-            Some(v) => v.trim().parse::<u32>().ok().filter(|&n| n > 0).unwrap_or(10),
+            Some(v) => v
+                .trim()
+                .parse::<u32>()
+                .ok()
+                .filter(|&n| n > 0)
+                .unwrap_or(10),
             None => 0,
         }
     }
@@ -360,7 +438,10 @@ impl Shell {
     fn run_inner(&mut self, cli: &Cli) -> R<i32> {
         self.shell_name = basename(cli.argv0.trim_start_matches('-')).to_string();
         self.arg0 = match (&cli.command, &cli.script) {
-            (Some(_), _) => cli.name.clone().unwrap_or_else(|| cli.argv0.trim_start_matches('-').to_string()),
+            (Some(_), _) => cli
+                .name
+                .clone()
+                .unwrap_or_else(|| cli.argv0.trim_start_matches('-').to_string()),
             (None, Some(s)) => s.clone(),
             _ => cli.argv0.trim_start_matches('-').to_string(),
         };
@@ -374,7 +455,10 @@ impl Shell {
         self.mode.privileged = cli.privileged || ruid != euid || sys::getgid_() != sys::getegid_();
         self.opts.privileged = self.mode.privileged;
         let interactive = cli.interactive
-            || (cli.command.is_none() && cli.script.is_none() && sys::isatty_(0) && sys::isatty_(2));
+            || (cli.command.is_none()
+                && cli.script.is_none()
+                && sys::isatty_(0)
+                && sys::isatty_(2));
         self.mode.interactive = interactive;
         if cli.posix {
             self.opts.posix = true;
@@ -440,13 +524,20 @@ impl Shell {
             Ok(d) => d,
             Err(e) => {
                 let msg = sys::io_message(&e);
-                let code = if e.raw_os_error() == Some(sys::ENOENT) { 127 } else { 126 };
+                let code = if e.raw_os_error() == Some(sys::ENOENT) {
+                    127
+                } else {
+                    126
+                };
                 let name = self.shell_name.clone();
                 self.err(&format!("{}: {}: {}\n", name, script, msg));
                 return Err(Ctl::Exit(code));
             }
         };
-        if std::fs::metadata(bytes::path(script)).map(|m| m.is_dir()).unwrap_or(false) {
+        if std::fs::metadata(bytes::path(script))
+            .map(|m| m.is_dir())
+            .unwrap_or(false)
+        {
             let name = self.shell_name.clone();
             self.err(&format!("{}: {}: Is a directory\n", name, script));
             return Err(Ctl::Exit(126));
@@ -456,7 +547,10 @@ impl Shell {
         let first = head.split(|&b| b == b'\n').next().unwrap_or(head);
         if first.contains(&0) {
             let name = self.shell_name.clone();
-            self.err(&format!("{}: {}: cannot execute binary file\n", name, script));
+            self.err(&format!(
+                "{}: {}: cannot execute binary file\n",
+                name, script
+            ));
             return Err(Ctl::Exit(126));
         }
         let text = bytes::decode_vec(data);
@@ -522,7 +616,12 @@ impl Shell {
                 "OLDPWD" => env_oldpwd = Some(value.clone()),
                 _ => {}
             }
-            if self.mode.privileged && matches!(name.as_str(), "BASH_ENV" | "ENV" | "CDPATH" | "GLOBIGNORE" | "PS4" | "SHELLOPTS" | "BASHOPTS") {
+            if self.mode.privileged
+                && matches!(
+                    name.as_str(),
+                    "BASH_ENV" | "ENV" | "CDPATH" | "GLOBIGNORE" | "PS4" | "SHELLOPTS" | "BASHOPTS"
+                )
+            {
                 continue;
             }
             let mut var = Var::str(&value);
@@ -542,8 +641,10 @@ impl Shell {
             }
         }
         // PWD: trusted only when it names the current directory
-        let cwd = std::env::current_dir().ok().map(|p| bytes::path_to_string(&p));
-        let valid = match (&env_pwd, std::fs::metadata("."), ) {
+        let cwd = std::env::current_dir()
+            .ok()
+            .map(|p| bytes::path_to_string(&p));
+        let valid = match (&env_pwd, std::fs::metadata(".")) {
             (Some(p), Ok(here)) if p.starts_with('/') => match std::fs::metadata(bytes::path(p)) {
                 Ok(m) => m.dev() == here.dev() && m.ino() == here.ino(),
                 Err(_) => false,
@@ -557,23 +658,34 @@ impl Shell {
             self.vars.set_global("PWD", v);
         }
         match env_oldpwd {
-            Some(o) if std::fs::metadata(bytes::path(&o)).map(|m| m.is_dir()).unwrap_or(false) => {
+            Some(o)
+                if std::fs::metadata(bytes::path(&o))
+                    .map(|m| m.is_dir())
+                    .unwrap_or(false) =>
+            {
                 let mut v = Var::str(&o);
                 v.attrs |= EXPORT;
                 self.vars.set_global("OLDPWD", v);
             }
             _ => {
-                self.vars.set_global("OLDPWD", Var::new(Value::Unset, EXPORT));
+                self.vars
+                    .set_global("OLDPWD", Var::new(Value::Unset, EXPORT));
             }
         }
         // SHLVL counts nested shells
-        let mut level = shlvl.and_then(|s| s.trim().parse::<i64>().ok()).unwrap_or(0) + 1;
+        let mut level = shlvl
+            .and_then(|s| s.trim().parse::<i64>().ok())
+            .unwrap_or(0)
+            + 1;
         if level < 0 {
             level = 0;
         }
         if level >= 1000 {
             let name = self.shell_name.clone();
-            self.err(&format!("{}: warning: shell level ({}) too high, resetting to 1\n", name, level));
+            self.err(&format!(
+                "{}: warning: shell level ({}) too high, resetting to 1\n",
+                name, level
+            ));
             level = 1;
         }
         let mut v = Var::str(&level.to_string());
@@ -599,27 +711,45 @@ impl Shell {
         if self.vars.get("HOSTNAME").is_none() {
             self.vars.set_global("HOSTNAME", Var::str(&host));
         }
-        for (k, v) in [("HOSTTYPE", "x86_64"), ("OSTYPE", "linux-gnu"), ("MACHTYPE", "x86_64-pc-linux-gnu"), ("OPTERR", "1"), ("COMP_WORDBREAKS", " \t\n\"'><=;|&(:")] {
+        for (k, v) in [
+            ("HOSTTYPE", "x86_64"),
+            ("OSTYPE", "linux-gnu"),
+            ("MACHTYPE", "x86_64-pc-linux-gnu"),
+            ("OPTERR", "1"),
+            ("COMP_WORDBREAKS", " \t\n\"'><=;|&(:"),
+        ] {
             if self.vars.get(k).is_none() {
                 self.vars.set_global(k, Var::str(v));
             }
         }
-        let exe = std::fs::read_link("/proc/self/exe").map(|p| bytes::path_to_string(&p)).unwrap_or_else(|_| "mitos-shell".to_string());
+        let exe = std::fs::read_link("/proc/self/exe")
+            .map(|p| bytes::path_to_string(&p))
+            .unwrap_or_else(|_| "mitos-shell".to_string());
         self.self_exe = exe.clone();
         self.vars.set_global("BASH", Var::str(&exe));
-        self.vars.set_global("BASH_VERSION", Var::str(&format!("{}(1)-release", VERSION)));
+        self.vars
+            .set_global("BASH_VERSION", Var::str(&format!("{}(1)-release", VERSION)));
         self.vars.set_global("MITOS_VERSION", Var::str(VERSION));
         let mut vi = std::collections::BTreeMap::new();
-        for (i, p) in ["5", "2", "0", "1", "release", "x86_64-pc-linux-gnu"].iter().enumerate() {
+        for (i, p) in ["5", "2", "0", "1", "release", "x86_64-pc-linux-gnu"]
+            .iter()
+            .enumerate()
+        {
             vi.insert(i as i64, p.to_string());
         }
-        self.vars.set_global("BASH_VERSINFO", Var::new(Value::Arr(vi), READONLY));
+        self.vars
+            .set_global("BASH_VERSINFO", Var::new(Value::Arr(vi), READONLY));
         let a0 = self.arg0.clone();
         self.vars.set_global("_", Var::str(&a0));
         self.last_arg = a0;
-        let groups: std::collections::BTreeMap<i64, String> = sys::groups().iter().enumerate().map(|(i, g)| (i as i64, g.to_string())).collect();
+        let groups: std::collections::BTreeMap<i64, String> = sys::groups()
+            .iter()
+            .enumerate()
+            .map(|(i, g)| (i as i64, g.to_string()))
+            .collect();
         if !groups.is_empty() {
-            self.vars.set_global("GROUPS", Var::new(Value::Arr(groups), 0));
+            self.vars
+                .set_global("GROUPS", Var::new(Value::Arr(groups), 0));
         }
         self.seed_random((self.start_secs as u64) ^ ((self.shell_pid as u64) << 20));
     }
@@ -641,7 +771,17 @@ impl Shell {
         // children must see the normal SIGPIPE behaviour
         traps::default(sys::SIGPIPE);
         if interactive {
-            for sig in [sys::SIGINT, sys::SIGHUP, sys::SIGTERM, sys::SIGCHLD, sys::SIGWINCH, sys::SIGQUIT, sys::SIGTSTP, sys::SIGTTIN, sys::SIGTTOU] {
+            for sig in [
+                sys::SIGINT,
+                sys::SIGHUP,
+                sys::SIGTERM,
+                sys::SIGCHLD,
+                sys::SIGWINCH,
+                sys::SIGQUIT,
+                sys::SIGTSTP,
+                sys::SIGTTIN,
+                sys::SIGTTOU,
+            ] {
                 self.restore_signal_default(sig);
             }
         } else {
@@ -667,7 +807,10 @@ impl Shell {
             if self.mode.login {
                 if let Some(home) = self.var_str_plain("HOME") {
                     let f = format!("{}/.mitos_logout", home);
-                    if std::fs::metadata(bytes::path(&f)).map(|m| m.is_file()).unwrap_or(false) {
+                    if std::fs::metadata(bytes::path(&f))
+                        .map(|m| m.is_file())
+                        .unwrap_or(false)
+                    {
                         let _ = self.source_quietly_pub(&f);
                     }
                 }
@@ -728,7 +871,9 @@ mod tests {
         assert!(e.text.contains("-Z: invalid option"));
         let e = parse_cli(vec!["mitos".into(), "-c".into()]).err().unwrap();
         assert!(e.text.contains("-c: option requires an argument"));
-        let e = parse_cli(vec!["mitos".into(), "--version".into()]).err().unwrap();
+        let e = parse_cli(vec!["mitos".into(), "--version".into()])
+            .err()
+            .unwrap();
         assert!(e.to_stdout && e.code == 0);
     }
 

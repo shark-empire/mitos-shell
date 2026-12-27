@@ -2,10 +2,10 @@
 
 use super::*;
 use crate::parser::is_name;
+use crate::quote;
 use crate::shell::jobs::{JState, PState};
 use crate::shell::signals;
 use crate::shell::traps::{self, Action};
-use crate::quote;
 
 /// `kill -l` / `trap -l` listing: five `NN) SIGNAME` cells per row.
 pub fn signal_table() -> String {
@@ -81,7 +81,10 @@ pub fn split_pipeline_text(text: &str, n: usize) -> Vec<String> {
                     depth -= 1;
                     cur.push(c);
                 }
-                '|' if depth == 0 && chars.get(i + 1) != Some(&'|') && (i == 0 || chars[i - 1] != '|') => {
+                '|' if depth == 0
+                    && chars.get(i + 1) != Some(&'|')
+                    && (i == 0 || chars[i - 1] != '|') =>
+                {
                     let mut piece = cur.trim().to_string();
                     if piece.ends_with(' ') {
                         piece.pop();
@@ -147,7 +150,11 @@ impl Shell {
                 match self.jobs.find(s) {
                     Ok(id) => ids.push(id),
                     Err(e) => {
-                        let text = if e == "no such job" { format!("{}: no such job", s) } else { format!("{}: {}", s, e) };
+                        let text = if e == "no such job" {
+                            format!("{}: no such job", s)
+                        } else {
+                            format!("{}: {}", s, e)
+                        };
                         self.builtin_msg("jobs", &text);
                         status = 1;
                     }
@@ -170,7 +177,10 @@ impl Shell {
                 continue;
             }
             if p.has('p') {
-                out.push_str(&format!("{}\n", j.procs.first().map(|x| x.pid).unwrap_or(j.pgid)));
+                out.push_str(&format!(
+                    "{}\n",
+                    j.procs.first().map(|x| x.pid).unwrap_or(j.pgid)
+                ));
             } else {
                 out.push_str(&self.format_job_line(&j, true, p.has('l')));
                 out.push('\n');
@@ -186,7 +196,13 @@ impl Shell {
             self.out(&out);
         }
         // finished jobs are forgotten once they have been listed
-        let done: Vec<u32> = self.jobs.list.iter().filter(|j| j.state() == JState::Done && j.notified).map(|j| j.id).collect();
+        let done: Vec<u32> = self
+            .jobs
+            .list
+            .iter()
+            .filter(|j| j.state() == JState::Done && j.notified)
+            .map(|j| j.id)
+            .collect();
         for id in done {
             self.jobs.remove(id);
         }
@@ -255,7 +271,11 @@ impl Shell {
         }
         let mut status = 0;
         for id in ids {
-            let st = if fg { self.continue_fg(id)? } else { self.continue_bg(id) };
+            let st = if fg {
+                self.continue_fg(id)?
+            } else {
+                self.continue_bg(id)
+            };
             status = st;
         }
         Ok(status)
@@ -278,7 +298,11 @@ impl Shell {
             if own {
                 let _ = sys::kill_(-pgid, sys::SIGCONT);
             } else {
-                let pids: Vec<i32> = self.jobs.get(id).map(|j| j.procs.iter().map(|x| x.pid).collect()).unwrap_or_default();
+                let pids: Vec<i32> = self
+                    .jobs
+                    .get(id)
+                    .map(|j| j.procs.iter().map(|x| x.pid).collect())
+                    .unwrap_or_default();
                 for pid in pids {
                     let _ = sys::kill_(pid, sys::SIGCONT);
                 }
@@ -388,11 +412,19 @@ impl Shell {
                 if a.starts_with('%') {
                     match self.jobs.find(a) {
                         Ok(id) => {
-                            let pid = self.jobs.get(id).and_then(|j| j.procs.last().map(|x| x.pid)).unwrap_or(0);
+                            let pid = self
+                                .jobs
+                                .get(id)
+                                .and_then(|j| j.procs.last().map(|x| x.pid))
+                                .unwrap_or(0);
                             targets.push((Some(id), pid));
                         }
                         Err(e) => {
-                            let text = if e == "no such job" { format!("{}: no such job", a) } else { format!("{}: {}", a, e) };
+                            let text = if e == "no such job" {
+                                format!("{}: no such job", a)
+                            } else {
+                                format!("{}: {}", a, e)
+                            };
                             self.builtin_msg("wait", &text);
                             errors.push(127);
                             targets.push((None, -1));
@@ -409,7 +441,10 @@ impl Shell {
                                 targets.push((None, pid));
                                 let _ = pos;
                             } else {
-                                self.builtin_msg("wait", &format!("pid {} is not a child of this shell", pid));
+                                self.builtin_msg(
+                                    "wait",
+                                    &format!("pid {} is not a child of this shell", pid),
+                                );
                                 errors.push(127);
                                 targets.push((None, -1));
                             }
@@ -466,7 +501,13 @@ impl Shell {
                 Ok(Some((pid, raw))) => {
                     self.jobs.update(pid, raw);
                     self.procsub_pids.retain(|p| *p != pid);
-                    let st = if sys::wifstopped(raw) { 128 + sys::wstopsig(raw) } else if sys::wifsignaled(raw) { 128 + sys::wtermsig(raw) } else { sys::wexitstatus(raw) };
+                    let st = if sys::wifstopped(raw) {
+                        128 + sys::wstopsig(raw)
+                    } else if sys::wifsignaled(raw) {
+                        128 + sys::wtermsig(raw)
+                    } else {
+                        sys::wexitstatus(raw)
+                    };
                     return Ok(Some((pid, st)));
                 }
                 Ok(None) => return Ok(None),
@@ -492,7 +533,11 @@ impl Shell {
         if only_chld {
             return Ok(None);
         }
-        let sig = pending.iter().copied().find(|s| *s != sys::SIGCHLD).unwrap_or(0);
+        let sig = pending
+            .iter()
+            .copied()
+            .find(|s| *s != sys::SIGCHLD)
+            .unwrap_or(0);
         Ok(Some(128 + sig))
     }
 
@@ -500,7 +545,13 @@ impl Shell {
     fn wait_for(&mut self, id: u32, pid: i32) -> R<(i32, bool)> {
         loop {
             let (state, running_pid) = match self.jobs.get(id) {
-                Some(j) => (j.state(), j.procs.iter().find(|x| x.state == PState::Running).map(|x| x.pid)),
+                Some(j) => (
+                    j.state(),
+                    j.procs
+                        .iter()
+                        .find(|x| x.state == PState::Running)
+                        .map(|x| x.pid),
+                ),
                 None => break,
             };
             if state != JState::Running {
@@ -551,12 +602,22 @@ impl Shell {
 
     fn wait_all(&mut self) -> R<()> {
         loop {
-            let running: Vec<u32> = self.jobs.list.iter().filter(|j| !j.fg && j.state() == JState::Running).map(|j| j.id).collect();
+            let running: Vec<u32> = self
+                .jobs
+                .list
+                .iter()
+                .filter(|j| !j.fg && j.state() == JState::Running)
+                .map(|j| j.id)
+                .collect();
             if running.is_empty() {
                 break;
             }
             let id = running[0];
-            let pid = self.jobs.get(id).and_then(|j| j.procs.last().map(|x| x.pid)).unwrap_or(0);
+            let pid = self
+                .jobs
+                .get(id)
+                .and_then(|j| j.procs.last().map(|x| x.pid))
+                .unwrap_or(0);
             let (code, interrupted) = self.wait_for(id, pid)?;
             if interrupted {
                 self.status = code;
@@ -564,7 +625,13 @@ impl Shell {
             }
         }
         // finished jobs are consumed by `wait`
-        let done: Vec<u32> = self.jobs.list.iter().filter(|j| !j.fg && j.state() == JState::Done).map(|j| j.id).collect();
+        let done: Vec<u32> = self
+            .jobs
+            .list
+            .iter()
+            .filter(|j| !j.fg && j.state() == JState::Done)
+            .map(|j| j.id)
+            .collect();
         for id in done {
             if let Some(j) = self.jobs.get(id).cloned() {
                 self.report_job_signal(&j);
@@ -579,7 +646,13 @@ impl Shell {
         let candidates = |sh: &Shell| -> Vec<u32> {
             match &among {
                 Some(v) => v.clone(),
-                None => sh.jobs.list.iter().filter(|j| !j.fg).map(|j| j.id).collect(),
+                None => sh
+                    .jobs
+                    .list
+                    .iter()
+                    .filter(|j| !j.fg)
+                    .map(|j| j.id)
+                    .collect(),
             }
         };
         loop {
@@ -598,7 +671,11 @@ impl Shell {
                     }
                 }
             }
-            if !ids.iter().any(|id| self.jobs.get(*id).is_some_and(|j| j.state() == JState::Running)) {
+            if !ids.iter().any(|id| {
+                self.jobs
+                    .get(*id)
+                    .is_some_and(|j| j.state() == JState::Running)
+            }) {
                 return Ok(None);
             }
             match self.reap_one_blocking()? {
@@ -622,15 +699,30 @@ impl Shell {
             let mut out = String::new();
             for (i, p) in job.procs.iter().enumerate() {
                 let st = match p.state {
-                    PState::Signaled(s, c) => format!("{}{}", signals::description(s), if c { " (core dumped)" } else { "" }),
+                    PState::Signaled(s, c) => format!(
+                        "{}{}",
+                        signals::description(s),
+                        if c { " (core dumped)" } else { "" }
+                    ),
                     PState::Exited(0) => "Done".to_string(),
                     PState::Exited(c) => format!("Exit {}", c),
                     _ => String::new(),
                 };
                 if i == 0 {
-                    out.push_str(&format!("{}{:>5} {:<24}{}", self.prefix(), p.pid, st, texts[0]));
+                    out.push_str(&format!(
+                        "{}{:>5} {:<24}{}",
+                        self.prefix(),
+                        p.pid,
+                        st,
+                        texts[0]
+                    ));
                 } else {
-                    out.push_str(&format!("\n     {:>5} {:<22}| {}", p.pid, "", texts.get(i).cloned().unwrap_or_default()));
+                    out.push_str(&format!(
+                        "\n     {:>5} {:<22}| {}",
+                        p.pid,
+                        "",
+                        texts.get(i).cloned().unwrap_or_default()
+                    ));
                 }
             }
             let _ = (sig, core);
@@ -669,7 +761,13 @@ impl Shell {
                     match args.get(i) {
                         Some(v) => v.clone(),
                         None => {
-                            self.builtin_msg("kill", &format!("-{}: option requires an argument", if is_n { 'n' } else { 's' }));
+                            self.builtin_msg(
+                                "kill",
+                                &format!(
+                                    "-{}: option requires an argument",
+                                    if is_n { 'n' } else { 's' }
+                                ),
+                            );
                             self.print_usage("kill");
                             return Ok(2);
                         }
@@ -692,8 +790,13 @@ impl Shell {
                     continue;
                 }
                 None => {
-                    if body.chars().all(|c| c.is_ascii_digit()) || body.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
-                        self.builtin_msg("kill", &format!("{}: invalid signal specification", body));
+                    if body.chars().all(|c| c.is_ascii_digit())
+                        || body.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+                    {
+                        self.builtin_msg(
+                            "kill",
+                            &format!("{}: invalid signal specification", body),
+                        );
                         return Ok(1);
                     }
                     break;
@@ -723,7 +826,10 @@ impl Shell {
                     match signals::number(a) {
                         Some(n) if n > 0 => out.push_str(&format!("{}\n", n)),
                         _ => {
-                            self.builtin_msg("kill", &format!("{}: invalid signal specification", a));
+                            self.builtin_msg(
+                                "kill",
+                                &format!("{}: invalid signal specification", a),
+                            );
                             status = 1;
                         }
                     }
@@ -747,13 +853,21 @@ impl Shell {
                     }
                 };
                 let (pgid, own, pids, stopped) = match self.jobs.get(id) {
-                    Some(j) => (j.pgid, j.own_group, j.procs.iter().map(|p| p.pid).collect::<Vec<_>>(), j.state() == JState::Stopped),
+                    Some(j) => (
+                        j.pgid,
+                        j.own_group,
+                        j.procs.iter().map(|p| p.pid).collect::<Vec<_>>(),
+                        j.state() == JState::Stopped,
+                    ),
                     None => continue,
                 };
                 let targets: Vec<i32> = if own { vec![-pgid] } else { pids };
                 for t in targets {
                     if let Err(e) = sys::kill_(t, sig) {
-                        self.builtin_msg("kill", &format!("({}) - {}", t.abs(), sys::io_message(&e)));
+                        self.builtin_msg(
+                            "kill",
+                            &format!("({}) - {}", t.abs(), sys::io_message(&e)),
+                        );
                         status = 1;
                     } else if stopped && (sig == sys::SIGTERM || sig == sys::SIGHUP) {
                         let _ = sys::kill_(t, sys::SIGCONT);
@@ -764,7 +878,10 @@ impl Shell {
             let pid: i32 = match a.parse() {
                 Ok(p) => p,
                 Err(_) => {
-                    self.builtin_msg("kill", &format!("{}: arguments must be process or job IDs", a));
+                    self.builtin_msg(
+                        "kill",
+                        &format!("{}: arguments must be process or job IDs", a),
+                    );
                     status = 1;
                     continue;
                 }
@@ -790,7 +907,13 @@ impl Shell {
         let mut status = 0;
         if ops.is_empty() {
             if all || running {
-                ids = self.jobs.list.iter().filter(|j| !running || j.state() == JState::Running).map(|j| j.id).collect();
+                ids = self
+                    .jobs
+                    .list
+                    .iter()
+                    .filter(|j| !running || j.state() == JState::Running)
+                    .map(|j| j.id)
+                    .collect();
             } else {
                 match self.jobs.current {
                     Some(id) => ids.push(id),
@@ -804,7 +927,10 @@ impl Shell {
             for s in ops {
                 if let Some(id) = self.job_by_spec("disown", s).or_else(|| {
                     // a process id also names a job
-                    s.parse::<i32>().ok().and_then(|pid| self.jobs.index_of_pid(pid)).map(|i| self.jobs.list[i].id)
+                    s.parse::<i32>()
+                        .ok()
+                        .and_then(|pid| self.jobs.index_of_pid(pid))
+                        .map(|i| self.jobs.list[i].id)
                 }) {
                     ids.push(id);
                 } else {
@@ -882,7 +1008,11 @@ impl Shell {
                 }
             }
         }
-        for (p, a, n) in [(traps::Pseudo::Debug, &self.traps.debug, "DEBUG"), (traps::Pseudo::Err, &self.traps.err, "ERR"), (traps::Pseudo::Return, &self.traps.ret, "RETURN")] {
+        for (p, a, n) in [
+            (traps::Pseudo::Debug, &self.traps.debug, "DEBUG"),
+            (traps::Pseudo::Err, &self.traps.err, "ERR"),
+            (traps::Pseudo::Return, &self.traps.ret, "RETURN"),
+        ] {
             if let Some(a) = a {
                 if want(&TrapSpec::Pseudo(p)) {
                     out.push_str(&line(n, a));
@@ -946,7 +1076,9 @@ impl Shell {
         let first = rest[0].as_str();
         let (command, sigs): (Option<Action>, &[String]) = if first == "-" {
             (None, &rest[1..])
-        } else if self.trap_spec(first).is_some() && first.chars().all(|c| c.is_ascii_digit()) || (self.trap_spec(first).is_some() && rest.len() == 1) {
+        } else if self.trap_spec(first).is_some() && first.chars().all(|c| c.is_ascii_digit())
+            || (self.trap_spec(first).is_some() && rest.len() == 1)
+        {
             (None, rest)
         } else if first.is_empty() {
             (Some(Action::Ignore), &rest[1..])

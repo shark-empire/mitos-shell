@@ -24,7 +24,18 @@ struct DOpts {
 /// `a A f i n r t x c l u`, the order bash prints attribute letters in.
 pub fn attr_letters(attrs: u32) -> String {
     let mut s = String::new();
-    for (bit, c) in [(ARRAY, 'a'), (ASSOC, 'A'), (INTEGER, 'i'), (NAMEREF, 'n'), (READONLY, 'r'), (TRACE, 't'), (EXPORT, 'x'), (CAPITAL, 'c'), (LOWER, 'l'), (UPPER, 'u')] {
+    for (bit, c) in [
+        (ARRAY, 'a'),
+        (ASSOC, 'A'),
+        (INTEGER, 'i'),
+        (NAMEREF, 'n'),
+        (READONLY, 'r'),
+        (TRACE, 't'),
+        (EXPORT, 'x'),
+        (CAPITAL, 'c'),
+        (LOWER, 'l'),
+        (UPPER, 'u'),
+    ] {
         if attrs & bit != 0 {
             s.push(c);
         }
@@ -33,14 +44,21 @@ pub fn attr_letters(attrs: u32) -> String {
 }
 
 pub fn array_body(m: &BTreeMap<i64, String>) -> String {
-    let parts: Vec<String> = m.iter().map(|(k, v)| format!("[{}]={}", k, quote::declare_val(v))).collect();
+    let parts: Vec<String> = m
+        .iter()
+        .map(|(k, v)| format!("[{}]={}", k, quote::declare_val(v)))
+        .collect();
     format!("({})", parts.join(" "))
 }
 
 pub fn assoc_body(m: &BTreeMap<String, String>) -> String {
     let mut s = String::from("(");
     for (k, v) in assoc_order(m) {
-        s.push_str(&format!("[{}]={} ", quote::assoc_key(k), quote::declare_val(v)));
+        s.push_str(&format!(
+            "[{}]={} ",
+            quote::assoc_key(k),
+            quote::declare_val(v)
+        ));
     }
     s.push(')');
     s
@@ -76,14 +94,18 @@ pub fn set_line(name: &str, var: &Var) -> Option<String> {
 /// `name[sub]` split into its parts.
 pub fn split_subscript(s: &str) -> (String, Option<String>) {
     match s.find('[') {
-        Some(i) if s.ends_with(']') && i > 0 => (s[..i].to_string(), Some(s[i + 1..s.len() - 1].to_string())),
+        Some(i) if s.ends_with(']') && i > 0 => {
+            (s[..i].to_string(), Some(s[i + 1..s.len() - 1].to_string()))
+        }
         _ => (s.to_string(), None),
     }
 }
 
 fn unquote_key(s: &str) -> String {
     let b = s.as_bytes();
-    if b.len() >= 2 && ((b[0] == b'"' && b[b.len() - 1] == b'"') || (b[0] == b'\'' && b[b.len() - 1] == b'\'')) {
+    if b.len() >= 2
+        && ((b[0] == b'"' && b[b.len() - 1] == b'"') || (b[0] == b'\'' && b[b.len() - 1] == b'\''))
+    {
         s[1..s.len() - 1].to_string()
     } else {
         s.to_string()
@@ -115,7 +137,12 @@ impl Shell {
                 if letters.is_empty() {
                     Some(format!("{}={}", name, quote::single(s)))
                 } else {
-                    Some(format!("declare -{} {}={}", letters, name, quote::single(s)))
+                    Some(format!(
+                        "declare -{} {}={}",
+                        letters,
+                        name,
+                        quote::single(s)
+                    ))
                 }
             }
             _ => Some(declare_line(name, &var, None)),
@@ -129,7 +156,11 @@ impl Shell {
         self.vars
             .visible()
             .into_iter()
-            .filter(|(_, v)| !(matches!(v.value, Value::Unset) && v.attrs & LOCAL != 0 && v.effective_attrs() == 0))
+            .filter(|(_, v)| {
+                !(matches!(v.value, Value::Unset)
+                    && v.attrs & LOCAL != 0
+                    && v.effective_attrs() == 0)
+            })
             .map(|(k, v)| (k.to_string(), v.clone()))
             .collect()
     }
@@ -162,7 +193,10 @@ impl Shell {
             names.sort();
             for n in names {
                 let f = self.funcs[&n].clone();
-                if o.add & EXPORT != 0 && !f.export || o.add & READONLY != 0 && !f.readonly || o.add & TRACE != 0 && !f.trace {
+                if o.add & EXPORT != 0 && !f.export
+                    || o.add & READONLY != 0 && !f.readonly
+                    || o.add & TRACE != 0 && !f.trace
+                {
                     continue;
                 }
                 if o.fnames {
@@ -183,9 +217,22 @@ impl Shell {
             let s = self.set_listing();
             return Ok(self.out_checked(cmd, &s));
         }
-        let mask = o.add & !(if cmd == "export" && o.un_export { EXPORT } else { 0 });
-        let local_names: Option<Vec<String>> = if cmd == "local" { Some(self.vars.local_names()) } else { None };
-        let posix_cmd = if self.opts.posix && matches!(cmd, "export" | "readonly") { Some(cmd.to_string()) } else { None };
+        let mask = o.add
+            & !(if cmd == "export" && o.un_export {
+                EXPORT
+            } else {
+                0
+            });
+        let local_names: Option<Vec<String>> = if cmd == "local" {
+            Some(self.vars.local_names())
+        } else {
+            None
+        };
+        let posix_cmd = if self.opts.posix && matches!(cmd, "export" | "readonly") {
+            Some(cmd.to_string())
+        } else {
+            None
+        };
         for (name, var) in self.visible_vars() {
             if let Some(l) = &local_names {
                 if !l.contains(&name) {
@@ -232,7 +279,10 @@ impl Shell {
             }
             for c in w.chars().skip(1) {
                 if !allowed.contains(c) {
-                    self.builtin_msg(cmd, &format!("{}{}: invalid option", if plus { '+' } else { '-' }, c));
+                    self.builtin_msg(
+                        cmd,
+                        &format!("{}{}: invalid option", if plus { '+' } else { '-' }, c),
+                    );
                     self.print_usage(cmd);
                     return Err(2);
                 }
@@ -368,7 +418,14 @@ impl Shell {
     }
 
     /// `declare -f`/`-F` on one name; output is collected in `out`.
-    fn declare_function(&mut self, cmd: &str, o: &DOpts, name: &str, is_assign: bool, out: &mut String) -> i32 {
+    fn declare_function(
+        &mut self,
+        cmd: &str,
+        o: &DOpts,
+        name: &str,
+        is_assign: bool,
+        out: &mut String,
+    ) -> i32 {
         if is_assign {
             self.builtin_msg(cmd, &format!("`{}': not a valid identifier", name));
             return 1;
@@ -390,7 +447,14 @@ impl Shell {
                 self.builtin_msg(cmd, &format!("{}: readonly function", name));
                 return 1;
             }
-            let mut nf = FuncDef { body: f.body.clone(), file: f.file.clone(), line: f.line, export: f.export, readonly: f.readonly, trace: f.trace };
+            let mut nf = FuncDef {
+                body: f.body.clone(),
+                file: f.file.clone(),
+                line: f.line,
+                export: f.export,
+                readonly: f.readonly,
+                trace: f.trace,
+            };
             if o.add & EXPORT != 0 {
                 nf.export = true;
             }
@@ -436,18 +500,34 @@ impl Shell {
     }
 
     fn modify_var<F: FnOnce(&mut Var)>(&mut self, name: &str, global: bool, f: F) {
-        let slot = if global { self.vars.get_global_mut(name) } else { self.vars.get_mut(name) };
+        let slot = if global {
+            self.vars.get_global_mut(name)
+        } else {
+            self.vars.get_mut(name)
+        };
         if let Some(v) = slot {
             f(v);
         }
     }
 
     /// One `declare name[=value]` operand.
-    fn declare_one(&mut self, cmd: &str, o: &DOpts, text: &str, name: &str, asg: Option<EvAssign>) -> R<i32> {
+    fn declare_one(
+        &mut self,
+        cmd: &str,
+        o: &DOpts,
+        text: &str,
+        name: &str,
+        asg: Option<EvAssign>,
+    ) -> R<i32> {
         let in_func = self.vars.function_depth() > 0;
-        let make_local = cmd == "local" || (matches!(cmd, "declare" | "typeset") && in_func && !o.global);
+        let make_local =
+            cmd == "local" || (matches!(cmd, "declare" | "typeset") && in_func && !o.global);
         let changing_ref = (o.add | o.remove) & NAMEREF != 0;
-        let target: String = if changing_ref || make_local { name.to_string() } else { self.resolve_ref(name).0 };
+        let target: String = if changing_ref || make_local {
+            name.to_string()
+        } else {
+            self.resolve_ref(name).0
+        };
         let existing: Option<Var> = if o.global {
             self.vars.get_global(&target).cloned()
         } else if make_local {
@@ -456,7 +536,11 @@ impl Shell {
             self.vars.get(&target).cloned()
         };
         // readonly variables refuse value and attribute changes
-        let guard: Option<Var> = if make_local { self.vars.get(&target).cloned() } else { existing.clone() };
+        let guard: Option<Var> = if make_local {
+            self.vars.get(&target).cloned()
+        } else {
+            existing.clone()
+        };
         if let Some(g) = &guard {
             if g.readonly() {
                 let attr_change = (o.add & !EXPORT & !READONLY) != 0 || o.remove != 0;
@@ -466,7 +550,9 @@ impl Shell {
                 }
             }
         }
-        let mut var = existing.clone().unwrap_or_else(|| Var::new(Value::Unset, 0));
+        let mut var = existing
+            .clone()
+            .unwrap_or_else(|| Var::new(Value::Unset, 0));
         if existing.is_none() && make_local && (o.inherit || self.shopts.localvar_inherit) {
             if let Some(src) = self.vars.get(&target) {
                 var = src.clone();
@@ -476,15 +562,24 @@ impl Shell {
         let is_arr = var.is_array();
         let is_assoc = var.is_assoc();
         if o.add & ARRAY != 0 && is_assoc {
-            self.builtin_msg(cmd, &format!("{}: cannot convert associative to indexed array", name));
+            self.builtin_msg(
+                cmd,
+                &format!("{}: cannot convert associative to indexed array", name),
+            );
             return Ok(1);
         }
         if o.add & ASSOC != 0 && is_arr {
-            self.builtin_msg(cmd, &format!("{}: cannot convert indexed to associative array", name));
+            self.builtin_msg(
+                cmd,
+                &format!("{}: cannot convert indexed to associative array", name),
+            );
             return Ok(1);
         }
         if (o.remove & ARRAY != 0 && is_arr) || (o.remove & ASSOC != 0 && is_assoc) {
-            self.builtin_msg(cmd, &format!("{}: cannot destroy array variables in this way", name));
+            self.builtin_msg(
+                cmd,
+                &format!("{}: cannot destroy array variables in this way", name),
+            );
             return Ok(1);
         }
         if o.add & ARRAY != 0 {
@@ -505,24 +600,37 @@ impl Shell {
         let mut nameref_value: Option<String> = None;
         if o.add & NAMEREF != 0 {
             let v = match &asg {
-                Some(EvAssign { val: DVal::Scalar(v), sub: None, .. }) => Some(v.clone()),
+                Some(EvAssign {
+                    val: DVal::Scalar(v),
+                    sub: None,
+                    ..
+                }) => Some(v.clone()),
                 _ => var.scalar().map(|s| s.to_string()),
             };
             if let Some(v) = &v {
                 if !v.is_empty() {
                     let (b, _) = split_subscript(v);
                     if !is_name(&b) {
-                        self.builtin_msg(cmd, &format!("`{}': invalid variable name for name reference", v));
+                        self.builtin_msg(
+                            cmd,
+                            &format!("`{}': invalid variable name for name reference", v),
+                        );
                         return Ok(1);
                     }
                     if *v == target {
-                        self.builtin_msg(cmd, &format!("{}: nameref variable self references not allowed", name));
+                        self.builtin_msg(
+                            cmd,
+                            &format!("{}: nameref variable self references not allowed", name),
+                        );
                         return Ok(1);
                     }
                 }
             }
             if is_arr || is_assoc {
-                self.builtin_msg(cmd, &format!("{}: reference variable cannot be an array", name));
+                self.builtin_msg(
+                    cmd,
+                    &format!("{}: reference variable cannot be an array", name),
+                );
                 return Ok(1);
             }
             nameref_value = v;
@@ -573,7 +681,10 @@ impl Shell {
         };
         let (f, v, n) = (p.has('f'), p.has('v'), p.has('n'));
         if f && v {
-            self.builtin_msg("unset", "cannot simultaneously unset a function and a variable");
+            self.builtin_msg(
+                "unset",
+                "cannot simultaneously unset a function and a variable",
+            );
             return Ok(1);
         }
         let mut status = 0;
@@ -591,9 +702,16 @@ impl Shell {
             if !is_name(&name) {
                 continue;
             }
-            let target = if n { name.clone() } else { self.resolve_ref(&name).0 };
+            let target = if n {
+                name.clone()
+            } else {
+                self.resolve_ref(&name).0
+            };
             if self.vars.get(&target).is_some_and(|x| x.readonly()) {
-                self.builtin_msg("unset", &format!("{}: cannot unset: readonly variable", target));
+                self.builtin_msg(
+                    "unset",
+                    &format!("{}: cannot unset: readonly variable", target),
+                );
                 status = 1;
                 continue;
             }
@@ -685,7 +803,11 @@ impl Shell {
             if reusable {
                 out.push_str(&format!("set {}o {}\n", if on { '-' } else { '+' }, name));
             } else {
-                out.push_str(&format!("{:<15}\t{}\n", name, if on { "on" } else { "off" }));
+                out.push_str(&format!(
+                    "{:<15}\t{}\n",
+                    name,
+                    if on { "on" } else { "off" }
+                ));
             }
         }
         out
@@ -739,13 +861,19 @@ impl Shell {
                         }
                         continue;
                     }
-                    let name = Opts::letters().into_iter().find(|(l, _)| *l == c).map(|(_, n)| n);
+                    let name = Opts::letters()
+                        .into_iter()
+                        .find(|(l, _)| *l == c)
+                        .map(|(_, n)| n);
                     match name {
                         Some(n) => {
                             self.set_option(n, !plus);
                         }
                         None => {
-                            self.builtin_msg("set", &format!("{}{}: invalid option", if plus { '+' } else { '-' }, c));
+                            self.builtin_msg(
+                                "set",
+                                &format!("{}{}: invalid option", if plus { '+' } else { '-' }, c),
+                            );
                             self.print_usage("set");
                             return Ok(2);
                         }
@@ -770,7 +898,8 @@ impl Shell {
             Ok(p) => p,
             Err(rc) => return Ok(rc),
         };
-        let (print, quiet, set, unset, oflag) = (p.has('p'), p.has('q'), p.has('s'), p.has('u'), p.has('o'));
+        let (print, quiet, set, unset, oflag) =
+            (p.has('p'), p.has('q'), p.has('s'), p.has('u'), p.has('o'));
         if set && unset {
             self.builtin_msg("shopt", "cannot set and unset shell options simultaneously");
             return Ok(1);
@@ -837,7 +966,10 @@ impl Shell {
                     }
                     self.shopts.set(n, set);
                     if set && n.starts_with("compat") {
-                        for other in ["compat31", "compat32", "compat40", "compat41", "compat42", "compat43", "compat44"] {
+                        for other in [
+                            "compat31", "compat32", "compat40", "compat41", "compat42", "compat43",
+                            "compat44",
+                        ] {
                             if other != n {
                                 self.shopts.set(other, false);
                             }
@@ -881,10 +1013,18 @@ impl Shell {
             self.builtin_msg("getopts", &format!("`{}': not a valid identifier", name));
             return Ok(1);
         }
-        let list: Vec<String> = if args.len() > 2 { args[2..].to_vec() } else { self.args.clone() };
+        let list: Vec<String> = if args.len() > 2 {
+            args[2..].to_vec()
+        } else {
+            self.args.clone()
+        };
         let silent = optstring.first() == Some(&':');
         let opterr = self.var_str_plain("OPTERR").is_none_or(|v| v.trim() != "0");
-        let optind: usize = self.var_str_plain("OPTIND").and_then(|s| s.trim().parse::<i64>().ok()).filter(|n| *n >= 1).unwrap_or(1) as usize;
+        let optind: usize = self
+            .var_str_plain("OPTIND")
+            .and_then(|s| s.trim().parse::<i64>().ok())
+            .filter(|n| *n >= 1)
+            .unwrap_or(1) as usize;
         let mut pos = self.getopts_pos;
         let end = |sh: &mut Shell, optind: usize| -> R<i32> {
             sh.set_raw("OPTIND", &optind.to_string());
@@ -909,7 +1049,14 @@ impl Shell {
         pos += 1;
         let last = pos >= arg.len();
         let mut next_ind = optind;
-        let spec_pos = if c == ':' { None } else { optstring.iter().skip(if silent { 1 } else { 0 }).position(|x| *x == c) };
+        let spec_pos = if c == ':' {
+            None
+        } else {
+            optstring
+                .iter()
+                .skip(if silent { 1 } else { 0 })
+                .position(|x| *x == c)
+        };
         let mut result_name = c.to_string();
         let mut optarg: Option<String> = None;
         match spec_pos {
@@ -946,7 +1093,10 @@ impl Shell {
                         } else {
                             result_name = "?".to_string();
                             if opterr {
-                                let m = format!("{}: option requires an argument -- {}\n", self.arg0, c);
+                                let m = format!(
+                                    "{}: option requires an argument -- {}\n",
+                                    self.arg0, c
+                                );
                                 self.err(&m);
                             }
                         }

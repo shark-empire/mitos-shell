@@ -58,19 +58,51 @@ pub enum Anchor {
 #[derive(Debug, Clone)]
 pub enum POp {
     None,
-    Default { colon: bool, word: Word },
-    Assign { colon: bool, word: Word },
-    Error { colon: bool, word: Word },
-    Alt { colon: bool, word: Word },
-    Trim { suffix: bool, long: bool, pat: Word },
-    Replace { all: bool, anchor: Anchor, pat: Word, rep: Option<Word> },
-    Case { upper: bool, all: bool, pat: Option<Word> },
-    Substr { off: Word, len: Option<Word> },
+    Default {
+        colon: bool,
+        word: Word,
+    },
+    Assign {
+        colon: bool,
+        word: Word,
+    },
+    Error {
+        colon: bool,
+        word: Word,
+    },
+    Alt {
+        colon: bool,
+        word: Word,
+    },
+    Trim {
+        suffix: bool,
+        long: bool,
+        pat: Word,
+    },
+    Replace {
+        all: bool,
+        anchor: Anchor,
+        pat: Word,
+        rep: Option<Word>,
+    },
+    Case {
+        upper: bool,
+        all: bool,
+        pat: Option<Word>,
+    },
+    Substr {
+        off: Word,
+        len: Option<Word>,
+    },
     Transform(char),
     /// `${x~}` / `${x~~}`
-    Toggle { all: bool },
+    Toggle {
+        all: bool,
+    },
     /// `${!prefix*}` / `${!prefix@}`
-    Prefix { star: bool },
+    Prefix {
+        star: bool,
+    },
     /// A malformed expansion; reported when it is expanded.
     Bad(String),
 }
@@ -117,16 +149,45 @@ pub enum Kind {
     Simple(Simple),
     Subshell(List),
     Group(List),
-    If { arms: Vec<(List, List)>, otherwise: Option<List> },
-    While { cond: List, body: List, until: bool },
-    For { var: String, words: Option<Vec<Word>>, body: List },
-    ArithFor { init: Word, cond: Word, step: Word, body: List },
-    Select { var: String, words: Option<Vec<Word>>, body: List },
-    Case { word: Word, arms: Vec<CaseArm> },
-    Function { name: String, body: Rc<Command> },
+    If {
+        arms: Vec<(List, List)>,
+        otherwise: Option<List>,
+    },
+    While {
+        cond: List,
+        body: List,
+        until: bool,
+    },
+    For {
+        var: String,
+        words: Option<Vec<Word>>,
+        body: List,
+    },
+    ArithFor {
+        init: Word,
+        cond: Word,
+        step: Word,
+        body: List,
+    },
+    Select {
+        var: String,
+        words: Option<Vec<Word>>,
+        body: List,
+    },
+    Case {
+        word: Word,
+        arms: Vec<CaseArm>,
+    },
+    Function {
+        name: String,
+        body: Rc<Command>,
+    },
     Arith(Word),
     Cond(Cond),
-    Coproc { name: Option<String>, body: Rc<Command> },
+    Coproc {
+        name: Option<String>,
+        body: Rc<Command>,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -229,7 +290,9 @@ pub enum Cond {
 
 impl Word {
     pub fn lit(s: &str) -> Word {
-        Word { segs: vec![Seg::Lit(s.to_string())] }
+        Word {
+            segs: vec![Seg::Lit(s.to_string())],
+        }
     }
 
     /// The text of the word when it consists only of unquoted literal text.

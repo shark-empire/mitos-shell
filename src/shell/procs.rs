@@ -21,8 +21,13 @@ pub enum Pg {
     /// Stay in the shell's process group.
     Inherit,
     /// Start a new group (job control).
-    New { fg: bool },
-    Join { pgid: i32, fg: bool },
+    New {
+        fg: bool,
+    },
+    Join {
+        pgid: i32,
+        fg: bool,
+    },
 }
 
 pub struct Coproc {
@@ -41,7 +46,9 @@ pub fn is_executable(path: &str) -> bool {
 }
 
 pub fn is_directory(path: &str) -> bool {
-    std::fs::metadata(bytes::path(path)).map(|m| m.is_dir()).unwrap_or(false)
+    std::fs::metadata(bytes::path(path))
+        .map(|m| m.is_dir())
+        .unwrap_or(false)
 }
 
 const DEFAULT_PATH: &str = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
@@ -54,14 +61,26 @@ impl Shell {
             Some(p) => p,
             None => DEFAULT_PATH.to_string(),
         };
-        p.split(':').map(|s| if s.is_empty() { ".".to_string() } else { s.to_string() }).collect()
+        p.split(':')
+            .map(|s| {
+                if s.is_empty() {
+                    ".".to_string()
+                } else {
+                    s.to_string()
+                }
+            })
+            .collect()
     }
 
     /// Every executable called `name` along PATH, in order (the first one when `all` is false).
     pub fn search_path(&mut self, name: &str, all: bool) -> Vec<String> {
         let mut out = Vec::new();
         for d in self.path_dirs() {
-            let full = if d.ends_with('/') { format!("{}{}", d, name) } else { format!("{}/{}", d, name) };
+            let full = if d.ends_with('/') {
+                format!("{}{}", d, name)
+            } else {
+                format!("{}/{}", d, name)
+            };
             if is_executable(&full) {
                 out.push(full);
                 if !all {
@@ -78,7 +97,10 @@ impl Shell {
         }
         if name.contains('/') {
             if self.mode.restricted {
-                self.msg(&format!("{}: restricted: cannot specify `/' in command names", name));
+                self.msg(&format!(
+                    "{}: restricted: cannot specify `/' in command names",
+                    name
+                ));
                 return Lookup::Error(1);
             }
             return Lookup::External(name.to_string());
@@ -108,10 +130,20 @@ impl Shell {
         }
         let mut denied = false;
         for d in self.path_dirs() {
-            let full = if d.ends_with('/') { format!("{}{}", d, name) } else { format!("{}/{}", d, name) };
+            let full = if d.ends_with('/') {
+                format!("{}{}", d, name)
+            } else {
+                format!("{}/{}", d, name)
+            };
             if is_executable(&full) {
                 if use_hash {
-                    self.cmd_hash.insert(name.to_string(), HashEntry { path: full.clone(), hits: 1 });
+                    self.cmd_hash.insert(
+                        name.to_string(),
+                        HashEntry {
+                            path: full.clone(),
+                            hits: 1,
+                        },
+                    );
                 }
                 return Lookup::External(full);
             }
@@ -260,7 +292,18 @@ impl Shell {
 
     /// Restores default dispositions for signals the shell itself handles or ignores.
     pub fn reset_child_signals(&mut self) {
-        let relevant = [sys::SIGHUP, sys::SIGINT, sys::SIGQUIT, sys::SIGTERM, sys::SIGTSTP, sys::SIGTTIN, sys::SIGTTOU, sys::SIGCHLD, sys::SIGWINCH, sys::SIGPIPE];
+        let relevant = [
+            sys::SIGHUP,
+            sys::SIGINT,
+            sys::SIGQUIT,
+            sys::SIGTERM,
+            sys::SIGTSTP,
+            sys::SIGTTIN,
+            sys::SIGTTOU,
+            sys::SIGCHLD,
+            sys::SIGWINCH,
+            sys::SIGPIPE,
+        ];
         for &sig in &relevant {
             match &self.traps.sigs[sig as usize] {
                 Some(Action::Ignore) => {}
@@ -294,7 +337,11 @@ impl Shell {
         F: FnOnce(&mut Shell) -> R<i32>,
     {
         let monitor = self.job_control_on();
-        let pg = if monitor { Pg::New { fg: true } } else { Pg::Inherit };
+        let pg = if monitor {
+            Pg::New { fg: true }
+        } else {
+            Pg::Inherit
+        };
         let pid = match self.fork_with(pg, f) {
             Ok(p) => p,
             Err(e) => {
@@ -321,7 +368,13 @@ impl Shell {
         }
         loop {
             let (state, first_running) = match self.jobs.get(id) {
-                Some(j) => (j.state(), j.procs.iter().find(|p| p.state == PState::Running).map(|p| p.pid)),
+                Some(j) => (
+                    j.state(),
+                    j.procs
+                        .iter()
+                        .find(|p| p.state == PState::Running)
+                        .map(|p| p.pid),
+                ),
                 None => break,
             };
             if state != JState::Running {
@@ -447,7 +500,12 @@ impl Shell {
                 }
             }
         }
-        let flags = sys::WNOHANG | if monitor { sys::WUNTRACED | sys::WCONTINUED } else { 0 };
+        let flags = sys::WNOHANG
+            | if monitor {
+                sys::WUNTRACED | sys::WCONTINUED
+            } else {
+                0
+            };
         for pid in pids {
             loop {
                 match sys::waitpid_(pid, flags) {
@@ -471,7 +529,9 @@ impl Shell {
         }
         let leftover = std::mem::take(&mut self.procsub_pids);
         for pid in leftover {
-            if let Ok(None) = sys::waitpid_(pid, sys::WNOHANG) { self.procsub_pids.push(pid) }
+            if let Ok(None) = sys::waitpid_(pid, sys::WNOHANG) {
+                self.procsub_pids.push(pid)
+            }
         }
         for c in std::mem::take(&mut self.coprocs) {
             match sys::waitpid_(c.pid, sys::WNOHANG) {
@@ -537,13 +597,26 @@ impl Shell {
             for (i, p) in j.procs.iter().enumerate() {
                 let st = match p.state {
                     PState::Running => "Running".to_string(),
-                    PState::Stopped(s) => if s == sys::SIGTSTP { "Stopped".to_string() } else { format!("Stopped ({})", signals::name_with_prefix(s)) },
+                    PState::Stopped(s) => {
+                        if s == sys::SIGTSTP {
+                            "Stopped".to_string()
+                        } else {
+                            format!("Stopped ({})", signals::name_with_prefix(s))
+                        }
+                    }
                     PState::Exited(0) => "Done".to_string(),
                     PState::Exited(c) => format!("Exit {}", c),
-                    PState::Signaled(s, c) => format!("{}{}", signals::description(s), if c { " (core dumped)" } else { "" }),
+                    PState::Signaled(s, c) => format!(
+                        "{}{}",
+                        signals::description(s),
+                        if c { " (core dumped)" } else { "" }
+                    ),
                 };
                 if i == 0 {
-                    out.push_str(&format!("[{}]{}  {} {:<24}{}", j.id, marker, p.pid, st, text));
+                    out.push_str(&format!(
+                        "[{}]{}  {} {:<24}{}",
+                        j.id, marker, p.pid, st, text
+                    ));
                 } else {
                     out.push_str(&format!("\n     {} {:<24}|", p.pid, st));
                 }
@@ -564,7 +637,11 @@ impl Shell {
                 }
             }
             JState::Done => match j.killed_by() {
-                Some((s, core)) => format!("{}{}", signals::description(s), if core { " (core dumped)" } else { "" }),
+                Some((s, core)) => format!(
+                    "{}{}",
+                    signals::description(s),
+                    if core { " (core dumped)" } else { "" }
+                ),
                 None => match j.status() {
                     0 => "Done".to_string(),
                     c => format!("Exit {}", c),
@@ -674,7 +751,10 @@ impl Shell {
         let h = &head[..n];
         let first_line = h.split(|&b| b == b'\n').next().unwrap_or(h);
         if first_line.contains(&0) {
-            self.msg(&format!("{}: cannot execute binary file: Exec format error", path));
+            self.msg(&format!(
+                "{}: cannot execute binary file: Exec format error",
+                path
+            ));
             return 126;
         }
         let exe = bytes::cstring(&self.self_exe);
@@ -712,7 +792,10 @@ impl Shell {
         let (r, w) = match sys::pipe_() {
             Ok(x) => x,
             Err(e) => {
-                self.msg(&format!("cannot make pipe for command substitution: {}", sys::io_message(&e)));
+                self.msg(&format!(
+                    "cannot make pipe for command substitution: {}",
+                    sys::io_message(&e)
+                ));
                 self.status = 1;
                 return Err(Ctl::Abort);
             }
@@ -733,7 +816,10 @@ impl Shell {
             Err(e) => {
                 sys::close_(r);
                 sys::close_(w);
-                self.msg(&format!("cannot make child for command substitution: {}", sys::io_message(&e)));
+                self.msg(&format!(
+                    "cannot make child for command substitution: {}",
+                    sys::io_message(&e)
+                ));
                 self.status = 1;
                 return Err(Ctl::Abort);
             }
@@ -753,7 +839,11 @@ impl Shell {
         let st = loop {
             match sys::waitpid_(pid, 0) {
                 Ok(Some((_, raw))) => {
-                    break if sys::wifsignaled(raw) { 128 + sys::wtermsig(raw) } else { sys::wexitstatus(raw) };
+                    break if sys::wifsignaled(raw) {
+                        128 + sys::wtermsig(raw)
+                    } else {
+                        sys::wexitstatus(raw)
+                    };
                 }
                 Ok(None) => continue,
                 Err(e) if e.raw_os_error() == Some(sys::EINTR) => continue,
@@ -769,7 +859,10 @@ impl Shell {
         let (r, w) = match sys::pipe_() {
             Ok(x) => x,
             Err(e) => {
-                self.msg(&format!("cannot make pipe for process substitution: {}", sys::io_message(&e)));
+                self.msg(&format!(
+                    "cannot make pipe for process substitution: {}",
+                    sys::io_message(&e)
+                ));
                 self.status = 1;
                 return Err(Ctl::Abort);
             }
@@ -787,7 +880,10 @@ impl Shell {
             Err(e) => {
                 sys::close_(r);
                 sys::close_(w);
-                self.msg(&format!("cannot make child for process substitution: {}", sys::io_message(&e)));
+                self.msg(&format!(
+                    "cannot make child for process substitution: {}",
+                    sys::io_message(&e)
+                ));
                 self.status = 1;
                 return Err(Ctl::Abort);
             }
@@ -804,7 +900,9 @@ impl Shell {
         }
         for (fd, pid) in std::mem::take(&mut self.procsubs) {
             sys::close_(fd);
-            if let Ok(None) = sys::waitpid_(pid, sys::WNOHANG) { self.procsub_pids.push(pid) }
+            if let Ok(None) = sys::waitpid_(pid, sys::WNOHANG) {
+                self.procsub_pids.push(pid)
+            }
         }
     }
 
@@ -851,12 +949,18 @@ impl Shell {
         m.insert(0, rfd.to_string());
         m.insert(1, wfd.to_string());
         self.vars.set_global(&name, Var::new(Value::Arr(m), ARRAY));
-        self.vars.set_global(&format!("{}_PID", name), Var::str(&pid.to_string()));
+        self.vars
+            .set_global(&format!("{}_PID", name), Var::str(&pid.to_string()));
         let pgid = sys::getpgid_(0);
         let text = self.cur_text.to_string();
         let _ = self.jobs.add(pgid, &[pid], &text, false, false);
         self.last_bg = pid;
-        self.coprocs.push(Coproc { name, pid, read_fd: rfd, write_fd: wfd });
+        self.coprocs.push(Coproc {
+            name,
+            pid,
+            read_fd: rfd,
+            write_fd: wfd,
+        });
         Ok(0)
     }
 
@@ -934,7 +1038,9 @@ pub fn edit_distance(a: &str, b: &str, limit: usize) -> Option<usize> {
     for i in 1..=a.len() {
         for j in 1..=b.len() {
             let cost = if a[i - 1] == b[j - 1] { 0 } else { 1 };
-            let mut v = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(d[i - 1][j - 1] + cost);
+            let mut v = (d[i - 1][j] + 1)
+                .min(d[i][j - 1] + 1)
+                .min(d[i - 1][j - 1] + cost);
             if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
                 v = v.min(d[i - 2][j - 2] + 1);
             }

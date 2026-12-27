@@ -69,7 +69,12 @@ pub struct Fb {
 
 impl Fb {
     pub fn new(string_mode: bool) -> Fb {
-        Fb { done: Vec::new(), cur: Field::default(), string_mode, pat_mode: false }
+        Fb {
+            done: Vec::new(),
+            cur: Field::default(),
+            string_mode,
+            pat_mode: false,
+        }
     }
 
     pub fn push(&mut self, text: &str, k: K) {
@@ -182,7 +187,9 @@ impl Shell {
 
     fn field_may_glob(&self, f: &Field) -> bool {
         let ext = self.shopts.extglob;
-        f.pieces.iter().any(|(t, k)| *k != K::Quoted && (t.contains(['*', '?', '[']) || (ext && t.contains('('))))
+        f.pieces.iter().any(|(t, k)| {
+            *k != K::Quoted && (t.contains(['*', '?', '[']) || (ext && t.contains('(')))
+        })
     }
 
     pub fn glob_options(&mut self) -> glob::GlobOpts {
@@ -280,7 +287,14 @@ impl Shell {
 
     pub fn expand_seg(&mut self, seg: &Seg, quoted: bool, fb: &mut Fb) -> R<()> {
         match seg {
-            Seg::Lit(t) => fb.push(t, if quoted && !fb.pat_mode { K::Quoted } else { K::Lit }),
+            Seg::Lit(t) => fb.push(
+                t,
+                if quoted && !fb.pat_mode {
+                    K::Quoted
+                } else {
+                    K::Lit
+                },
+            ),
             Seg::Quoted(t) => fb.push(t, K::Quoted),
             Seg::Dq(v) => {
                 if v.is_empty() {
@@ -352,7 +366,22 @@ impl Shell {
             for (t, k) in &f.pieces {
                 if *k == K::Quoted {
                     for c in t.chars() {
-                        if matches!(c, '.' | '[' | ']' | '(' | ')' | '{' | '}' | '*' | '+' | '?' | '|' | '^' | '$' | '\\') {
+                        if matches!(
+                            c,
+                            '.' | '['
+                                | ']'
+                                | '('
+                                | ')'
+                                | '{'
+                                | '}'
+                                | '*'
+                                | '+'
+                                | '?'
+                                | '|'
+                                | '^'
+                                | '$'
+                                | '\\'
+                        ) {
                             out.push('\\');
                         }
                         out.push(c);
@@ -389,7 +418,11 @@ impl Shell {
                     let pwd = self.var_str("PWD").unwrap_or_default();
                     let mut stack = vec![pwd];
                     stack.extend(self.dirstack.iter().cloned());
-                    let idx = if sign == '-' { stack.len().checked_sub(1 + n)? } else { n };
+                    let idx = if sign == '-' {
+                        stack.len().checked_sub(1 + n)?
+                    } else {
+                        n
+                    };
                     return stack.get(idx).cloned();
                 }
                 crate::sys::getpw_by_name(rest).map(|p| p.dir)

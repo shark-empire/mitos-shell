@@ -70,7 +70,10 @@ pub const DECL_COMMANDS: &[&str] = &["declare", "typeset", "local", "export", "r
 
 /// Which commands count for `set -e` when they fail.
 fn errexit_applies(k: &Kind) -> bool {
-    matches!(k, Kind::Simple(_) | Kind::Subshell(_) | Kind::Cond(_) | Kind::Arith(_))
+    matches!(
+        k,
+        Kind::Simple(_) | Kind::Subshell(_) | Kind::Cond(_) | Kind::Arith(_)
+    )
 }
 
 impl Shell {
@@ -95,7 +98,11 @@ impl Shell {
         if !item.text.is_empty() {
             self.cur_text = item.text.clone();
         }
-        let st = if item.bg { self.run_async(item)? } else { self.run_and_or(&item.and_or)? };
+        let st = if item.bg {
+            self.run_async(item)?
+        } else {
+            self.run_and_or(&item.and_or)?
+        };
         self.status = st;
         Ok(st)
     }
@@ -129,26 +136,31 @@ impl Shell {
     }
 
     pub fn run_pipeline(&mut self, p: &Pipeline) -> R<i32> {
-        let timer = p.time.map(|posix| (posix, std::time::Instant::now(), sys::rusage(false)));
+        let timer = p
+            .time
+            .map(|posix| (posix, std::time::Instant::now(), sys::rusage(false)));
         if p.negate {
             self.noerrexit += 1;
         }
         let single = p.cmds.len() == 1;
-        let r = if single { self.run_command(&p.cmds[0]) } else { self.run_multi_pipeline(p) };
+        let r = if single {
+            self.run_command(&p.cmds[0])
+        } else {
+            self.run_multi_pipeline(p)
+        };
         if p.negate {
             self.noerrexit -= 1;
         }
         let mut st = r?;
-        if single
-            && (!matches!(p.cmds[0].kind, Kind::Simple(_)) || true) {
-                self.pipestatus = vec![st];
-            }
+        if single && (!matches!(p.cmds[0].kind, Kind::Simple(_)) || true) {
+            self.pipestatus = vec![st];
+        }
         if p.negate {
             st = if st == 0 { 1 } else { 0 };
-        } else if (!single || true)
-            && (errexit_applies(&p.cmds[p.cmds.len() - 1].kind) || !single) {
-                self.errexit_check(st)?;
-            }
+        } else if (!single || true) && (errexit_applies(&p.cmds[p.cmds.len() - 1].kind) || !single)
+        {
+            self.errexit_check(st)?;
+        }
         if let Some((posix, t0, r0)) = timer {
             self.print_times(posix, t0, r0);
         }
@@ -158,8 +170,10 @@ impl Shell {
     fn print_times(&mut self, posix: bool, t0: std::time::Instant, r0: sys::Rusage) {
         let r1 = sys::rusage(false);
         let real = t0.elapsed().as_secs_f64();
-        let user = (r1.utime.sec - r0.utime.sec) as f64 + (r1.utime.usec - r0.utime.usec) as f64 / 1e6;
-        let sysc = (r1.stime.sec - r0.stime.sec) as f64 + (r1.stime.usec - r0.stime.usec) as f64 / 1e6;
+        let user =
+            (r1.utime.sec - r0.utime.sec) as f64 + (r1.utime.usec - r0.utime.usec) as f64 / 1e6;
+        let sysc =
+            (r1.stime.sec - r0.stime.sec) as f64 + (r1.stime.usec - r0.stime.usec) as f64 / 1e6;
         let fmt = match self.var_str("TIMEFORMAT") {
             Some(f) => f,
             None => {
@@ -241,7 +255,9 @@ impl Shell {
         if st == 0 || self.noerrexit > 0 {
             return Ok(());
         }
-        if self.traps.err.is_some() && (self.opts.errtrace || (self.func_depth() == 0 && !self.forked)) {
+        if self.traps.err.is_some()
+            && (self.opts.errtrace || (self.func_depth() == 0 && !self.forked))
+        {
             self.status = st;
             self.run_pseudo_trap(traps::Pseudo::Err)?;
         }
@@ -313,7 +329,12 @@ impl Shell {
             }
             Kind::While { cond, body, until } => self.run_while(cond, body, *until),
             Kind::For { var, words, body } => self.run_for(var, words.as_deref(), body),
-            Kind::ArithFor { init, cond, step, body } => self.run_arith_for(init, cond, step, body),
+            Kind::ArithFor {
+                init,
+                cond,
+                step,
+                body,
+            } => self.run_arith_for(init, cond, step, body),
             Kind::Select { var, words, body } => self.run_select(var, words.as_deref(), body),
             Kind::Case { word, arms } => self.run_case(word, arms),
             Kind::Arith(w) => {
@@ -351,7 +372,10 @@ impl Shell {
     }
 
     pub fn debug_trap(&mut self) -> R<()> {
-        if self.traps.debug.is_some() && !self.in_pseudo_trap && (self.opts.functrace || self.func_depth() == 0) {
+        if self.traps.debug.is_some()
+            && !self.in_pseudo_trap
+            && (self.opts.functrace || self.func_depth() == 0)
+        {
             self.run_pseudo_trap(traps::Pseudo::Debug)?;
         }
         Ok(())
@@ -558,7 +582,10 @@ impl Shell {
     }
 
     fn select_menu(&mut self, items: &[String]) {
-        let cols = self.var_str("COLUMNS").and_then(|s| s.parse::<usize>().ok()).unwrap_or(80);
+        let cols = self
+            .var_str("COLUMNS")
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(80);
         let n = items.len();
         let width_num = n.to_string().len();
         let maxlen = items.iter().map(|s| s.chars().count()).max().unwrap_or(0) + width_num + 2;
@@ -666,8 +693,19 @@ impl Shell {
         if self.mode.restricted && false {
             return Ok(1);
         }
-        let (export, trace) = self.funcs.get(name).map(|f| (f.export, f.trace)).unwrap_or((false, false));
-        let def = FuncDef { body: body.clone(), file: self.current_file().to_string(), line, export, readonly: false, trace };
+        let (export, trace) = self
+            .funcs
+            .get(name)
+            .map(|f| (f.export, f.trace))
+            .unwrap_or((false, false));
+        let def = FuncDef {
+            body: body.clone(),
+            file: self.current_file().to_string(),
+            line,
+            export,
+            readonly: false,
+            trace,
+        };
         self.funcs.insert(name.to_string(), Rc::new(def));
         Ok(0)
     }
@@ -675,12 +713,21 @@ impl Shell {
     pub fn call_function(&mut self, name: &str, def: Rc<FuncDef>, args: Vec<String>) -> R<i32> {
         if self.frames.len() >= self.func_nest_limit() {
             let lim = self.func_nest_limit();
-            self.msg(&format!("{}: maximum function nesting level exceeded ({})", name, lim));
+            self.msg(&format!(
+                "{}: maximum function nesting level exceeded ({})",
+                name, lim
+            ));
             self.status = 1;
             return Err(Ctl::Abort);
         }
         let saved_args = std::mem::replace(&mut self.args, args);
-        self.frames.push(Frame { name: name.to_string(), kind: FrameKind::Func, call_line: self.lineno, caller_file: self.current_file().to_string(), saved_args: None });
+        self.frames.push(Frame {
+            name: name.to_string(),
+            kind: FrameKind::Func,
+            call_line: self.lineno,
+            caller_file: self.current_file().to_string(),
+            saved_args: None,
+        });
         self.src_stack.push(def.file.clone());
         self.vars.push_scope(true);
         let saved_loop = self.loop_depth;
@@ -708,7 +755,12 @@ impl Shell {
     }
 
     fn func_nest_limit(&mut self) -> usize {
-        match self.vars.get("FUNCNEST").and_then(|v| v.scalar()).and_then(|s| s.parse::<usize>().ok()) {
+        match self
+            .vars
+            .get("FUNCNEST")
+            .and_then(|v| v.scalar())
+            .and_then(|s| s.parse::<usize>().ok())
+        {
             Some(n) if n > 0 => n,
             _ => 4000,
         }
@@ -793,7 +845,12 @@ impl Shell {
                 DVal::Array(out)
             }
         };
-        Ok(EvAssign { name: a.name.clone(), sub, append: a.append, val })
+        Ok(EvAssign {
+            name: a.name.clone(),
+            sub,
+            append: a.append,
+            val,
+        })
     }
 
     /// Performs an evaluated assignment in the current scope. `Ok(false)`: refused.
@@ -941,7 +998,12 @@ impl Shell {
         match &a.value {
             AssignVal::Scalar(w) => {
                 let v = self.expand_str(w).unwrap_or_default();
-                format!("{}{}{}", a.name, if a.append { "+=" } else { "=" }, crate::quote::xtrace(&v))
+                format!(
+                    "{}{}{}",
+                    a.name,
+                    if a.append { "+=" } else { "=" },
+                    crate::quote::xtrace(&v)
+                )
             }
             AssignVal::Array(_) => format!("{}=(...)", a.name),
         }
@@ -960,7 +1022,12 @@ impl Shell {
                 let old = self.var_str(&ea.name).unwrap_or_default();
                 val = format!("{}{}", old, val);
             }
-            let attrs = self.vars.get(&ea.name).map(|x| x.attrs & !(READONLY | LOCAL)).unwrap_or(0) | EXPORT;
+            let attrs = self
+                .vars
+                .get(&ea.name)
+                .map(|x| x.attrs & !(READONLY | LOCAL))
+                .unwrap_or(0)
+                | EXPORT;
             if attrs & INTEGER != 0 {
                 if let Ok(n) = self.eval_arith(&val) {
                     val = n.to_string();
@@ -969,7 +1036,8 @@ impl Shell {
             if ea.name == "PATH" {
                 self.cmd_hash_bypass = true;
             }
-            self.vars.set_here(&ea.name, Var::new(Value::Str(val), attrs));
+            self.vars
+                .set_here(&ea.name, Var::new(Value::Str(val), attrs));
         }
         Ok(())
     }
@@ -1039,13 +1107,24 @@ impl Shell {
         if readonly_abort {
             // an assignment to a readonly variable ends the command line
             self.status = 1;
-            return if self.opts.posix && !self.mode.interactive { Err(Ctl::Exit(1)) } else { Err(Ctl::Abort) };
+            return if self.opts.posix && !self.mode.interactive {
+                Err(Ctl::Exit(1))
+            } else {
+                Err(Ctl::Abort)
+            };
         }
         Ok(st)
     }
 
     /// Runs the command named by `argv[0]`.
-    fn dispatch(&mut self, c: &Command, argv: &[String], dargs: Vec<DArg>, direct: bool, has_prefix: bool) -> R<i32> {
+    fn dispatch(
+        &mut self,
+        c: &Command,
+        argv: &[String],
+        dargs: Vec<DArg>,
+        direct: bool,
+        has_prefix: bool,
+    ) -> R<i32> {
         let name = argv[0].as_str();
         let posix_special = self.opts.posix && super::builtins::is_special_builtin(name);
         let lookup = self.lookup(name, posix_special);
@@ -1064,8 +1143,13 @@ impl Shell {
                 r
             }
             Lookup::Builtin => {
-                let is_exec = name == "exec" || (name == "command" && argv.get(1).map(String::as_str) == Some("exec"));
-                let mode = if is_exec && argv.len() == if name == "exec" { 1 } else { 2 } { RMode::Permanent } else { RMode::Save };
+                let is_exec = name == "exec"
+                    || (name == "command" && argv.get(1).map(String::as_str) == Some("exec"));
+                let mode = if is_exec && argv.len() == if name == "exec" { 1 } else { 2 } {
+                    RMode::Permanent
+                } else {
+                    RMode::Save
+                };
                 let scope = match self.apply_redirs(&c.redirs, mode)? {
                     Some(s) => s,
                     None => {
@@ -1139,8 +1223,16 @@ impl Shell {
             return Ok(0);
         }
         let monitor = self.job_control_on();
-        let pg = if monitor { Pg::New { fg: false } } else { Pg::Inherit };
-        let single: Option<Rc<Command>> = if simple_pipe { Some(ao.first.cmds[0].clone()) } else { None };
+        let pg = if monitor {
+            Pg::New { fg: false }
+        } else {
+            Pg::Inherit
+        };
+        let single: Option<Rc<Command>> = if simple_pipe {
+            Some(ao.first.cmds[0].clone())
+        } else {
+            None
+        };
         let pid = match self.fork_with(pg, |sh| {
             sh.async_child_setup(monitor);
             match &single {
@@ -1237,7 +1329,13 @@ impl Shell {
 
     /// With `tail`, the last command is left to the caller and the read end of the pipe that
     /// would have fed it is returned.
-    pub fn launch_pipeline_ex(&mut self, p: &Pipeline, fg: bool, text: &str, tail: bool) -> R<(u32, Vec<i32>, i32)> {
+    pub fn launch_pipeline_ex(
+        &mut self,
+        p: &Pipeline,
+        fg: bool,
+        text: &str,
+        tail: bool,
+    ) -> R<(u32, Vec<i32>, i32)> {
         let n = if tail { p.cmds.len() - 1 } else { p.cmds.len() };
         let monitor = self.job_control_on();
         let mut pids: Vec<i32> = Vec::with_capacity(n);
@@ -1249,7 +1347,10 @@ impl Shell {
                 match sys::pipe_() {
                     Ok(x) => x,
                     Err(e) => {
-                        self.msg(&format!("cannot make pipe for pipeline: {}", sys::io_message(&e)));
+                        self.msg(&format!(
+                            "cannot make pipe for pipeline: {}",
+                            sys::io_message(&e)
+                        ));
                         if prev_read >= 0 {
                             sys::close_(prev_read);
                         }
@@ -1350,9 +1451,16 @@ impl Shell {
         Ok(match op {
             "-z" => s.is_empty(),
             "-n" => !s.is_empty(),
-            "-o" => self.opts.get(s).or_else(|| self.shopts.get(s)).unwrap_or(false),
+            "-o" => self
+                .opts
+                .get(s)
+                .or_else(|| self.shopts.get(s))
+                .unwrap_or(false),
             "-v" => self.test_var_set(s),
-            "-R" => self.vars.get(s).is_some_and(|v| v.attrs & NAMEREF != 0 && v.is_set()),
+            "-R" => self
+                .vars
+                .get(s)
+                .is_some_and(|v| v.attrs & NAMEREF != 0 && v.is_set()),
             "-t" => match s.trim().parse::<i32>() {
                 Ok(n) => sys::isatty_(n),
                 Err(_) => false,
@@ -1393,26 +1501,50 @@ impl Shell {
                 let ls = self.expand_str(l)?;
                 let pat = self.expand_pattern(r, false)?;
                 let rs = self.expand_str(r)?;
-                self.xtrace_words(&["[[".to_string(), ls.clone(), op.to_string(), rs, "]]".to_string()]);
+                self.xtrace_words(&[
+                    "[[".to_string(),
+                    ls.clone(),
+                    op.to_string(),
+                    rs,
+                    "]]".to_string(),
+                ]);
                 let m = glob::matches(&pat, &ls, self.shopts.extglob, self.shopts.nocasematch);
                 Ok(if op == "!=" { !m } else { m })
             }
             "=~" => {
                 let ls = self.expand_str(l)?;
                 let re = self.expand_regex(r)?;
-                self.xtrace_words(&["[[".to_string(), ls.clone(), "=~".to_string(), re.clone(), "]]".to_string()]);
+                self.xtrace_words(&[
+                    "[[".to_string(),
+                    ls.clone(),
+                    "=~".to_string(),
+                    re.clone(),
+                    "]]".to_string(),
+                ]);
                 self.regex_match(&ls, &re)
             }
             "<" | ">" => {
                 let ls = self.expand_str(l)?;
                 let rs = self.expand_str(r)?;
-                self.xtrace_words(&["[[".to_string(), ls.clone(), op.to_string(), rs.clone(), "]]".to_string()]);
+                self.xtrace_words(&[
+                    "[[".to_string(),
+                    ls.clone(),
+                    op.to_string(),
+                    rs.clone(),
+                    "]]".to_string(),
+                ]);
                 Ok(if op == "<" { ls < rs } else { ls > rs })
             }
             "-eq" | "-ne" | "-lt" | "-le" | "-gt" | "-ge" => {
                 let ls = self.expand_str(l)?;
                 let rs = self.expand_str(r)?;
-                self.xtrace_words(&["[[".to_string(), ls.clone(), op.to_string(), rs.clone(), "]]".to_string()]);
+                self.xtrace_words(&[
+                    "[[".to_string(),
+                    ls.clone(),
+                    op.to_string(),
+                    rs.clone(),
+                    "]]".to_string(),
+                ]);
                 let a = self.eval_arith(&ls)?;
                 let b = self.eval_arith(&rs)?;
                 Ok(match op {
@@ -1427,7 +1559,13 @@ impl Shell {
             "-nt" | "-ot" | "-ef" => {
                 let ls = self.expand_str(l)?;
                 let rs = self.expand_str(r)?;
-                self.xtrace_words(&["[[".to_string(), ls.clone(), op.to_string(), rs.clone(), "]]".to_string()]);
+                self.xtrace_words(&[
+                    "[[".to_string(),
+                    ls.clone(),
+                    op.to_string(),
+                    rs.clone(),
+                    "]]".to_string(),
+                ]);
                 Ok(super::test::file_binary(op, &ls, &rs))
             }
             _ => Ok(false),
@@ -1437,7 +1575,11 @@ impl Shell {
     /// `[[ s =~ re ]]`: sets BASH_REMATCH.
     pub fn regex_match(&mut self, text: &str, re: &str) -> R<bool> {
         let icase = self.shopts.nocasematch;
-        let compiled = match self.cond_regex_cache.iter().find(|(p, ic, _)| p == re && *ic == icase) {
+        let compiled = match self
+            .cond_regex_cache
+            .iter()
+            .find(|(p, ic, _)| p == re && *ic == icase)
+        {
             Some((_, _, r)) => r.clone(),
             None => match sys::Regex::new(re, icase) {
                 Ok(r) => {
@@ -1445,11 +1587,15 @@ impl Shell {
                     if self.cond_regex_cache.len() > 32 {
                         self.cond_regex_cache.remove(0);
                     }
-                    self.cond_regex_cache.push((re.to_string(), icase, r.clone()));
+                    self.cond_regex_cache
+                        .push((re.to_string(), icase, r.clone()));
                     r
                 }
                 Err(_) => {
-                    self.msg(&format!("[[: invalid regular expression `{}': Invalid regular expression", re));
+                    self.msg(&format!(
+                        "[[: invalid regular expression `{}': Invalid regular expression",
+                        re
+                    ));
                     self.status = 2;
                     return Err(Ctl::Abort);
                 }
@@ -1465,11 +1611,15 @@ impl Shell {
                     };
                     m.insert(i as i64, s);
                 }
-                self.vars.set_global("BASH_REMATCH", Var::new(Value::Arr(m), ARRAY));
+                self.vars
+                    .set_global("BASH_REMATCH", Var::new(Value::Arr(m), ARRAY));
                 Ok(true)
             }
             None => {
-                self.vars.set_global("BASH_REMATCH", Var::new(Value::Arr(std::collections::BTreeMap::new()), ARRAY));
+                self.vars.set_global(
+                    "BASH_REMATCH",
+                    Var::new(Value::Arr(std::collections::BTreeMap::new()), ARRAY),
+                );
                 Ok(false)
             }
         }

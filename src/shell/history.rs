@@ -25,7 +25,13 @@ pub struct History {
 
 impl History {
     pub fn new() -> History {
-        History { entries: Vec::new(), base: 1, synced: 0, session_start: 0, file_lines_read: 0 }
+        History {
+            entries: Vec::new(),
+            base: 1,
+            synced: 0,
+            session_start: 0,
+            file_lines_read: 0,
+        }
     }
 
     /// The number the next entry will get.
@@ -118,14 +124,20 @@ pub fn join_lines(lines: &[String], literal: bool) -> String {
             out.push_str(line);
             continue;
         }
-        let last_word = prev.rsplit(|c: char| c.is_whitespace()).next().unwrap_or("");
+        let last_word = prev
+            .rsplit(|c: char| c.is_whitespace())
+            .next()
+            .unwrap_or("");
         let no_semi = prev.is_empty()
             || prev.ends_with(';')
             || prev.ends_with('&')
             || prev.ends_with('|')
             || prev.ends_with('(')
             || prev.ends_with('{')
-            || matches!(last_word, "then" | "do" | "else" | "elif" | "in" | "{" | "(" | "!" | "time" | "coproc");
+            || matches!(
+                last_word,
+                "then" | "do" | "else" | "elif" | "in" | "{" | "(" | "!" | "time" | "coproc"
+            );
         // an open quote keeps the newline
         let quotes_open = prev.matches('\'').count() % 2 == 1 || prev.matches('"').count() % 2 == 1;
         if quotes_open {
@@ -206,7 +218,10 @@ impl Shell {
             let before = self.history.entries.len();
             let mut kept: Vec<Entry> = Vec::with_capacity(before);
             let mut removed_synced = 0usize;
-            for (i, e) in std::mem::take(&mut self.history.entries).into_iter().enumerate() {
+            for (i, e) in std::mem::take(&mut self.history.entries)
+                .into_iter()
+                .enumerate()
+            {
                 if e.text == text {
                     if i < self.history.synced {
                         removed_synced += 1;
@@ -222,7 +237,10 @@ impl Shell {
         if max == Some(0) {
             return false;
         }
-        self.history.entries.push(Entry { text: text.to_string(), time: sys::now_secs() });
+        self.history.entries.push(Entry {
+            text: text.to_string(),
+            time: sys::now_secs(),
+        });
         if let Some(m) = max {
             self.history.trim_to(m);
         }
@@ -245,7 +263,10 @@ impl Shell {
             if line.is_empty() {
                 continue;
             }
-            out.push(Entry { text: line.to_string(), time });
+            out.push(Entry {
+                text: line.to_string(),
+                time,
+            });
             time = 0;
         }
         out
@@ -254,7 +275,9 @@ impl Shell {
     /// Reads the history file into the list (replacing it).
     pub fn load_history(&mut self) {
         let Some(file) = self.hist_file() else { return };
-        let Ok(data) = std::fs::read(bytes::path(&file)) else { return };
+        let Ok(data) = std::fs::read(bytes::path(&file)) else {
+            return;
+        };
         let text = bytes::decode_vec(data);
         let mut entries = Self::parse_history_text(&text);
         let lines = text.lines().count();
@@ -278,7 +301,11 @@ impl Shell {
         let text = bytes::decode_vec(data);
         let lines: Vec<&str> = text.lines().collect();
         let total = lines.len();
-        let from = if append_only_new { self.history.file_lines_read.min(total) } else { 0 };
+        let from = if append_only_new {
+            self.history.file_lines_read.min(total)
+        } else {
+            0
+        };
         let chunk = lines[from..].join("\n");
         let entries = Self::parse_history_text(&chunk);
         let n = entries.len();
@@ -316,14 +343,23 @@ impl Shell {
                 return Ok(());
             }
             use std::os::unix::fs::OpenOptionsExt;
-            let mut f = std::fs::OpenOptions::new().create(true).append(true).mode(0o600).open(&path)?;
+            let mut f = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .mode(0o600)
+                .open(&path)?;
             f.write_all(&bytes::encode(&text))?;
             self.history.synced = self.history.entries.len();
             self.history.file_lines_read += text.lines().count();
         } else {
             let text = Self::history_file_text(&self.history.entries, timestamps);
             use std::os::unix::fs::OpenOptionsExt;
-            let mut f = std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600).open(&path)?;
+            let mut f = std::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&path)?;
             f.write_all(&bytes::encode(&text))?;
             self.history.synced = self.history.entries.len();
             self.history.file_lines_read = text.lines().count();
@@ -333,7 +369,9 @@ impl Shell {
 
     /// Keeps only the newest `max` entries of the history file.
     pub fn truncate_history_file(&mut self, file: &str, max: usize) {
-        let Ok(data) = std::fs::read(bytes::path(file)) else { return };
+        let Ok(data) = std::fs::read(bytes::path(file)) else {
+            return;
+        };
         let text = bytes::decode_vec(data);
         let mut entries = Self::parse_history_text(&text);
         if entries.len() <= max {
@@ -386,7 +424,10 @@ mod tests {
     #[test]
     fn join_multiline_commands() {
         let l = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(join_lines(&l(&["if true; then\n", "echo hi\n", "fi\n"]), false), "if true; then echo hi; fi");
+        assert_eq!(
+            join_lines(&l(&["if true; then\n", "echo hi\n", "fi\n"]), false),
+            "if true; then echo hi; fi"
+        );
         assert_eq!(join_lines(&l(&["echo a \\\n", "b\n"]), false), "echo a b");
         assert_eq!(join_lines(&l(&["echo 'a\n", "b'\n"]), false), "echo 'a\nb'");
         assert_eq!(join_lines(&l(&["a\n", "b\n"]), true), "a\nb");
@@ -396,7 +437,10 @@ mod tests {
     fn numbering_survives_trimming() {
         let mut h = History::new();
         for i in 0..5 {
-            h.entries.push(Entry { text: format!("c{}", i), time: 0 });
+            h.entries.push(Entry {
+                text: format!("c{}", i),
+                time: 0,
+            });
         }
         h.trim_to(3);
         assert_eq!(h.base, 3);
@@ -407,7 +451,16 @@ mod tests {
 
     #[test]
     fn file_format_roundtrip() {
-        let e = vec![Entry { text: "ls".into(), time: 100 }, Entry { text: "pwd".into(), time: 0 }];
+        let e = vec![
+            Entry {
+                text: "ls".into(),
+                time: 100,
+            },
+            Entry {
+                text: "pwd".into(),
+                time: 0,
+            },
+        ];
         let t = Shell::history_file_text(&e, true);
         assert_eq!(t, "#100\nls\npwd\n");
         let back = Shell::parse_history_text(&t);

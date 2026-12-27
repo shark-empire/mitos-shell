@@ -22,10 +22,13 @@ fn run_on_big_stack(cli: Cli) -> i32 {
     // the stack is only reserved, not used, until a script recurses deeply
     for mib in [256usize, 64, 16] {
         let c = cli.clone();
-        let handle = std::thread::Builder::new().name("mitos".into()).stack_size(mib * 1024 * 1024).spawn(move || {
-            sys::sigmask(sys::SIG_SETMASK, &saved);
-            Shell::run_main(c)
-        });
+        let handle = std::thread::Builder::new()
+            .name("mitos".into())
+            .stack_size(mib * 1024 * 1024)
+            .spawn(move || {
+                sys::sigmask(sys::SIG_SETMASK, &saved);
+                Shell::run_main(c)
+            });
         if let Ok(h) = handle {
             return h.join().unwrap_or(1);
         }
@@ -36,7 +39,9 @@ fn run_on_big_stack(cli: Cli) -> i32 {
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args_os().map(|a| bytes::os_to_string(&a)).collect();
+    let args: Vec<String> = std::env::args_os()
+        .map(|a| bytes::os_to_string(&a))
+        .collect();
     let cli = match parse_cli(args) {
         Ok(c) => c,
         Err(e) => {

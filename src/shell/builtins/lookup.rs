@@ -47,7 +47,28 @@ fn alias_value(v: &str) -> String {
 }
 
 fn valid_alias_name(n: &str) -> bool {
-    !n.is_empty() && !n.chars().any(|c| matches!(c, ' ' | '\t' | '\n' | ';' | '&' | '|' | '(' | ')' | '<' | '>' | '\\' | '\'' | '"' | '$' | '`' | '/' | '='))
+    !n.is_empty()
+        && !n.chars().any(|c| {
+            matches!(
+                c,
+                ' ' | '\t'
+                    | '\n'
+                    | ';'
+                    | '&'
+                    | '|'
+                    | '('
+                    | ')'
+                    | '<'
+                    | '>'
+                    | '\\'
+                    | '\''
+                    | '"'
+                    | '$'
+                    | '`'
+                    | '/'
+                    | '='
+            )
+        })
 }
 
 /// The bucket bash's command hash table would use, so listings come out in the same order.
@@ -77,7 +98,10 @@ impl Shell {
                     out.push(Found::Function(f.clone()));
                 }
             }
-            if (out.is_empty() || s.all) && is_builtin(name) && !self.disabled_builtins.contains(name) {
+            if (out.is_empty() || s.all)
+                && is_builtin(name)
+                && !self.disabled_builtins.contains(name)
+            {
                 out.push(Found::Builtin);
             }
             if !out.is_empty() && !s.all {
@@ -110,7 +134,11 @@ impl Shell {
         let text = match f {
             Found::Alias(v) => format!("{} is aliased to `{}'\n", name, v),
             Found::Keyword => format!("{} is a shell keyword\n", name),
-            Found::Function(def) => format!("{} is a function\n{}\n", name, crate::unparse::function_text(name, &def.body)),
+            Found::Function(def) => format!(
+                "{} is a function\n{}\n",
+                name,
+                crate::unparse::function_text(name, &def.body)
+            ),
             Found::Builtin => {
                 if self.opts.posix && is_special_builtin(name) {
                     format!("{} is a special shell builtin\n", name)
@@ -132,7 +160,11 @@ impl Shell {
         let force_path = p.has('P');
         let path_mode = p.has('p') || force_path;
         let kind_mode = p.has('t');
-        let search = Search { all: p.has('a'), functions: !p.has('f'), path_only: force_path };
+        let search = Search {
+            all: p.has('a'),
+            functions: !p.has('f'),
+            path_only: force_path,
+        };
         let mut status = 0;
         for name in &args[p.idx..] {
             let found = self.describe_command(name, &search);
@@ -179,12 +211,25 @@ impl Shell {
         }
         let brief = p.has('v');
         if brief || p.has('V') {
-            let search = Search { all: false, functions: true, path_only: false };
+            let search = Search {
+                all: false,
+                functions: true,
+                path_only: false,
+            };
             let mut any = false;
             for name in rest {
                 let mut found = self.describe_command(name, &search);
-                if standard && matches!(found.first(), None | Some(Found::File(_)) | Some(Found::Hashed(_))) {
-                    found = self.standard_search(name).map(Found::File).into_iter().collect();
+                if standard
+                    && matches!(
+                        found.first(),
+                        None | Some(Found::File(_)) | Some(Found::Hashed(_))
+                    )
+                {
+                    found = self
+                        .standard_search(name)
+                        .map(Found::File)
+                        .into_iter()
+                        .collect();
                 }
                 let Some(f) = found.first() else {
                     if !brief {
@@ -196,7 +241,9 @@ impl Shell {
                 if brief {
                     let line = match f {
                         Found::Alias(v) => format!("alias {}={}\n", name, alias_value(v)),
-                        Found::Keyword | Found::Function(_) | Found::Builtin => format!("{}\n", name),
+                        Found::Keyword | Found::Function(_) | Found::Builtin => {
+                            format!("{}\n", name)
+                        }
                         Found::Hashed(path) | Found::File(path) => format!("{}\n", path),
                     };
                     self.out_checked("command", &line);
@@ -206,7 +253,9 @@ impl Shell {
             }
             return Ok(if any || rest.is_empty() { 0 } else { 1 });
         }
-        let Some(name) = rest.first().cloned() else { return Ok(0) };
+        let Some(name) = rest.first().cloned() else {
+            return Ok(0);
+        };
         let argv = rest.to_vec();
         let lookup = if name.contains('/') {
             self.lookup(&name, false)
@@ -227,7 +276,10 @@ impl Shell {
         if name.is_empty() {
             return None;
         }
-        STANDARD_PATH.iter().map(|d| format!("{}/{}", d, name)).find(|f| is_executable(f))
+        STANDARD_PATH
+            .iter()
+            .map(|d| format!("{}/{}", d, name))
+            .find(|f| is_executable(f))
     }
 
     pub fn bi_builtin(&mut self, args: &[String]) -> R<i32> {
@@ -236,7 +288,9 @@ impl Shell {
             Err(c) => return Ok(c),
         };
         let rest = &args[p.idx..];
-        let Some(name) = rest.first() else { return Ok(0) };
+        let Some(name) = rest.first() else {
+            return Ok(0);
+        };
         if !is_builtin(name) || self.disabled_builtins.contains(name) {
             self.builtin_msg("builtin", &format!("{}: not a shell builtin", name));
             return Ok(1);
@@ -258,7 +312,13 @@ impl Shell {
         let (list, forget, delete, print) = (p.has('l'), p.has('r'), p.has('d'), p.has('t'));
         let target = p.arg('p').map(|s| s.to_string());
         if names.is_empty() && (delete || print) {
-            self.builtin_msg("hash", &format!("-{}: option requires an argument", if delete { 'd' } else { 't' }));
+            self.builtin_msg(
+                "hash",
+                &format!(
+                    "-{}: option requires an argument",
+                    if delete { 'd' } else { 't' }
+                ),
+            );
             return Ok(1);
         }
         if forget {
@@ -274,7 +334,13 @@ impl Shell {
                 return Ok(1);
             }
             for n in names {
-                self.cmd_hash.insert(n.clone(), HashEntry { path: path.clone(), hits: 0 });
+                self.cmd_hash.insert(
+                    n.clone(),
+                    HashEntry {
+                        path: path.clone(),
+                        hits: 0,
+                    },
+                );
             }
             return Ok(0);
         }
@@ -289,8 +355,16 @@ impl Shell {
                 }
                 return Ok(0);
             }
-            let mut entries: Vec<(String, String, u32)> = self.cmd_hash.iter().map(|(n, e)| (n.clone(), e.path.clone(), e.hits)).collect();
-            entries.sort_by(|a, b| hash_bucket(&a.0).cmp(&hash_bucket(&b.0)).then_with(|| a.0.cmp(&b.0)));
+            let mut entries: Vec<(String, String, u32)> = self
+                .cmd_hash
+                .iter()
+                .map(|(n, e)| (n.clone(), e.path.clone(), e.hits))
+                .collect();
+            entries.sort_by(|a, b| {
+                hash_bucket(&a.0)
+                    .cmp(&hash_bucket(&b.0))
+                    .then_with(|| a.0.cmp(&b.0))
+            });
             let mut text = String::new();
             if !list {
                 text.push_str("hits\tcommand\n");
@@ -395,10 +469,18 @@ impl Shell {
             Ok(p) => p,
             Err(c) => return Ok(c),
         };
-        let prefix = if self.opts.posix && !p.has('p') { "" } else { "alias " };
+        let prefix = if self.opts.posix && !p.has('p') {
+            ""
+        } else {
+            "alias "
+        };
         let operands = &args[p.idx..];
         if p.has('p') || operands.is_empty() {
-            let text: String = self.aliases.iter().map(|(n, v)| format!("{}{}={}\n", prefix, n, alias_value(v))).collect();
+            let text: String = self
+                .aliases
+                .iter()
+                .map(|(n, v)| format!("{}{}={}\n", prefix, n, alias_value(v)))
+                .collect();
             let st = self.out_checked("alias", &text);
             if operands.is_empty() {
                 return Ok(st);
@@ -477,20 +559,32 @@ impl Shell {
             let found = if !exact.is_empty() {
                 exact
             } else {
-                let prefix: Vec<&HelpEntry> = HELP.iter().filter(|e| e.name.starts_with(pat.as_str())).collect();
+                let prefix: Vec<&HelpEntry> = HELP
+                    .iter()
+                    .filter(|e| e.name.starts_with(pat.as_str()))
+                    .collect();
                 if !prefix.is_empty() {
                     prefix
                 } else {
-                    HELP.iter().filter(|e| crate::expansion::glob::matches(pat, e.name, false, false)).collect()
+                    HELP.iter()
+                        .filter(|e| crate::expansion::glob::matches(pat, e.name, false, false))
+                        .collect()
                 }
             };
             if found.is_empty() {
-                self.builtin_msg("help", &format!("no help topics match `{}'.  Try `help help'.", pat));
+                self.builtin_msg(
+                    "help",
+                    &format!("no help topics match `{}'.  Try `help help'.", pat),
+                );
                 status = 1;
                 continue;
             }
             for e in found {
-                let usage_line = if e.usage.is_empty() { usage(e.name) } else { e.usage };
+                let usage_line = if e.usage.is_empty() {
+                    usage(e.name)
+                } else {
+                    e.usage
+                };
                 let text = if p.has('d') {
                     format!("{} - {}\n", e.name, e.summary)
                 } else if p.has('s') {

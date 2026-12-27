@@ -21,8 +21,14 @@ impl Shell {
             self.vars.set_global("PS2", Var::str(DEFAULT_PS2));
         }
         if self.vars.get("HISTFILE").is_none() {
-            if let Some(home) = self.var_str_plain("HOME").or_else(|| sys::getpw_by_uid(sys::getuid_()).map(|p| p.dir)) {
-                self.vars.set_global("HISTFILE", Var::str(&format!("{}/.mitos_history", home.trim_end_matches('/'))));
+            if let Some(home) = self
+                .var_str_plain("HOME")
+                .or_else(|| sys::getpw_by_uid(sys::getuid_()).map(|p| p.dir))
+            {
+                self.vars.set_global(
+                    "HISTFILE",
+                    Var::str(&format!("{}/.mitos_history", home.trim_end_matches('/'))),
+                );
             }
         }
         if self.vars.get("HISTSIZE").is_none() {
@@ -47,12 +53,18 @@ impl Shell {
         if std::env::var_os("MITOS_NO_RC").is_some() {
             return;
         }
-        let home = self.var_str_plain("HOME").or_else(|| sys::getpw_by_uid(sys::getuid_()).map(|p| p.dir)).unwrap_or_default();
+        let home = self
+            .var_str_plain("HOME")
+            .or_else(|| sys::getpw_by_uid(sys::getuid_()).map(|p| p.dir))
+            .unwrap_or_default();
         if self.mode.login && !cli.noprofile {
             let _ = self.source_quietly_pub("/etc/profile");
             for name in [".mitos_profile", ".profile"] {
                 let f = format!("{}/{}", home, name);
-                if std::fs::metadata(bytes::path(&f)).map(|m| m.is_file()).unwrap_or(false) {
+                if std::fs::metadata(bytes::path(&f))
+                    .map(|m| m.is_file())
+                    .unwrap_or(false)
+                {
                     let _ = self.source_quietly_pub(&f);
                     break;
                 }
@@ -112,12 +124,16 @@ impl Shell {
     }
 
     pub fn prompt_ps1(&mut self) -> String {
-        let ps1 = self.var_str("PS1").unwrap_or_else(|| DEFAULT_PS1.to_string());
+        let ps1 = self
+            .var_str("PS1")
+            .unwrap_or_else(|| DEFAULT_PS1.to_string());
         self.expand_prompt_with(&ps1, true)
     }
 
     pub fn prompt_ps2(&mut self) -> String {
-        let ps2 = self.var_str("PS2").unwrap_or_else(|| DEFAULT_PS2.to_string());
+        let ps2 = self
+            .var_str("PS2")
+            .unwrap_or_else(|| DEFAULT_PS2.to_string());
         self.expand_prompt_with(&ps2, true)
     }
 }

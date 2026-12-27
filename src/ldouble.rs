@@ -277,13 +277,28 @@ pub enum Range {
 
 impl Ld {
     pub fn zero(neg: bool) -> Ld {
-        Ld { neg, kind: Kind::Zero, mant: 0, exp: 0 }
+        Ld {
+            neg,
+            kind: Kind::Zero,
+            mant: 0,
+            exp: 0,
+        }
     }
     pub fn inf(neg: bool) -> Ld {
-        Ld { neg, kind: Kind::Inf, mant: 0, exp: 0 }
+        Ld {
+            neg,
+            kind: Kind::Inf,
+            mant: 0,
+            exp: 0,
+        }
     }
     pub fn nan() -> Ld {
-        Ld { neg: false, kind: Kind::Nan, mant: 0, exp: 0 }
+        Ld {
+            neg: false,
+            kind: Kind::Nan,
+            mant: 0,
+            exp: 0,
+        }
     }
 
     pub fn from_i64(v: i64) -> Ld {
@@ -295,7 +310,12 @@ impl Ld {
             return Ld::zero(neg);
         }
         let lz = v.leading_zeros();
-        Ld { neg, kind: Kind::Finite, mant: v << lz, exp: -(lz as i32) }
+        Ld {
+            neg,
+            kind: Kind::Finite,
+            mant: v << lz,
+            exp: -(lz as i32),
+        }
     }
 
     /// An exact conversion of a double.
@@ -313,7 +333,11 @@ impl Ld {
         let bits = x.to_bits();
         let ex = ((bits >> 52) & 0x7ff) as i32;
         let frac = bits & ((1u64 << 52) - 1);
-        let (m, e) = if ex == 0 { (frac, -1074) } else { (frac | (1u64 << 52), ex - 1075) };
+        let (m, e) = if ex == 0 {
+            (frac, -1074)
+        } else {
+            (frac | (1u64 << 52), ex - 1075)
+        };
         let mut r = Ld::from_u64(m, neg);
         r.exp += e;
         r
@@ -371,9 +395,25 @@ impl Ld {
             if k == 0 {
                 return (Ld::zero(neg), Range::Underflow);
             }
-            return (Ld { neg, kind: Kind::Finite, mant: k, exp: MIN_EXP }, Range::Underflow);
+            return (
+                Ld {
+                    neg,
+                    kind: Kind::Finite,
+                    mant: k,
+                    exp: MIN_EXP,
+                },
+                Range::Underflow,
+            );
         }
-        (Ld { neg, kind: Kind::Finite, mant, exp: exp as i32 }, Range::Ok)
+        (
+            Ld {
+                neg,
+                kind: Kind::Finite,
+                mant,
+                exp: exp as i32,
+            },
+            Range::Ok,
+        )
     }
 
     /// Parses decimal digits (no sign, no point) with a decimal exponent.
@@ -582,7 +622,11 @@ pub fn parse(s: &str) -> (Ld, Range, usize) {
         neg = b[i] == b'-';
         i += 1;
     }
-    let lower: String = s[i..].chars().take(9).collect::<String>().to_ascii_lowercase();
+    let lower: String = s[i..]
+        .chars()
+        .take(9)
+        .collect::<String>()
+        .to_ascii_lowercase();
     if lower.starts_with("infinity") {
         return (Ld::inf(neg), Range::Ok, i + 8);
     }
@@ -738,7 +782,10 @@ mod tests {
         assert_eq!(fixed("0.3", 20), "0.30000000000000000001");
         assert_eq!(fixed("1e23", 0), "100000000000000000000000");
         assert_eq!(fixed("9007199254740993", 0), "9007199254740993");
-        assert_eq!(fixed("123456789.123456789", 20), "123456789.12345678899873746559");
+        assert_eq!(
+            fixed("123456789.123456789", 20),
+            "123456789.12345678899873746559"
+        );
     }
 
     #[test]
@@ -764,7 +811,10 @@ mod tests {
     fn big_arithmetic() {
         let a = pow5(30);
         assert_eq!(a.to_decimal(), "931322574615478515625");
-        let (q, r) = divmod(&Big::from_decimal("1000000000000000000000"), &Big::from_u64(7));
+        let (q, r) = divmod(
+            &Big::from_decimal("1000000000000000000000"),
+            &Big::from_u64(7),
+        );
         assert_eq!(q.to_decimal(), "142857142857142857142");
         assert_eq!(r.to_u64(), 6);
     }

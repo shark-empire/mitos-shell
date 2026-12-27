@@ -41,7 +41,9 @@ fn rebuild(toks: Vec<Tok>) -> Word {
 
 /// Whether the word could contain a brace expression at all.
 pub fn may_expand(w: &Word) -> bool {
-    w.segs.iter().any(|s| matches!(s, Seg::Lit(t) if t.contains('{') && t.contains('}')))
+    w.segs
+        .iter()
+        .any(|s| matches!(s, Seg::Lit(t) if t.contains('{') && t.contains('}')))
 }
 
 fn find_close(toks: &[Tok], open: usize) -> Option<usize> {
@@ -93,10 +95,17 @@ fn sequence(inner: &[Tok]) -> Option<Vec<Vec<Tok>>> {
     if parts.len() < 2 || parts.len() > 3 {
         return None;
     }
-    let step: i64 = if parts.len() == 3 { parts[2].parse().ok()? } else { 1 };
+    let step: i64 = if parts.len() == 3 {
+        parts[2].parse().ok()?
+    } else {
+        1
+    };
     let step = if step == 0 { 1 } else { step.abs() };
     let is_int = |x: &str| {
-        let y = x.strip_prefix('-').or_else(|| x.strip_prefix('+')).unwrap_or(x);
+        let y = x
+            .strip_prefix('-')
+            .or_else(|| x.strip_prefix('+'))
+            .unwrap_or(x);
         !y.is_empty() && y.chars().all(|c| c.is_ascii_digit())
     };
     let mk = |t: String| -> Vec<Tok> { t.chars().map(Tok::Ch).collect() };
@@ -105,7 +114,11 @@ fn sequence(inner: &[Tok]) -> Option<Vec<Vec<Tok>>> {
         let b: i64 = parts[1].parse().ok()?;
         let width = |x: &str| {
             let y = x.trim_start_matches(['-', '+']);
-            if y.len() > 1 && y.starts_with('0') { y.len() } else { 0 }
+            if y.len() > 1 && y.starts_with('0') {
+                y.len()
+            } else {
+                0
+            }
         };
         let w = width(parts[0]).max(width(parts[1]));
         let mut out = Vec::new();
@@ -116,7 +129,11 @@ fn sequence(inner: &[Tok]) -> Option<Vec<Vec<Tok>>> {
         }
         loop {
             let text = if w > 0 {
-                if v < 0 { format!("-{:0w$}", -v, w = w) } else { format!("{:0w$}", v, w = w) }
+                if v < 0 {
+                    format!("-{:0w$}", -v, w = w)
+                } else {
+                    format!("{:0w$}", v, w = w)
+                }
             } else {
                 v.to_string()
             };
@@ -177,13 +194,18 @@ fn expand_toks(toks: Vec<Tok>, out: &mut Vec<Vec<Tok>>, depth: u32) {
                 let inner = &toks[i + 1..j];
                 let alts: Option<Vec<Vec<Tok>>> = {
                     let parts = split_commas(inner);
-                    if parts.len() > 1 { Some(parts) } else { sequence(inner) }
+                    if parts.len() > 1 {
+                        Some(parts)
+                    } else {
+                        sequence(inner)
+                    }
                 };
                 if let Some(alts) = alts {
                     let pre = &toks[..i];
                     let post = &toks[j + 1..];
                     for a in alts {
-                        let mut combined: Vec<Tok> = Vec::with_capacity(pre.len() + a.len() + post.len());
+                        let mut combined: Vec<Tok> =
+                            Vec::with_capacity(pre.len() + a.len() + post.len());
                         combined.extend_from_slice(pre);
                         combined.extend(a);
                         combined.extend_from_slice(post);
@@ -213,10 +235,23 @@ mod tests {
     use super::*;
 
     fn run(s: &str) -> Vec<String> {
-        let w = Word { segs: vec![Seg::Lit(s.to_string())] };
+        let w = Word {
+            segs: vec![Seg::Lit(s.to_string())],
+        };
         expand(&w)
             .into_iter()
-            .map(|w| w.segs.iter().map(|s| if let Seg::Lit(t) = s { t.clone() } else { String::new() }).collect::<String>())
+            .map(|w| {
+                w.segs
+                    .iter()
+                    .map(|s| {
+                        if let Seg::Lit(t) = s {
+                            t.clone()
+                        } else {
+                            String::new()
+                        }
+                    })
+                    .collect::<String>()
+            })
             .collect()
     }
 

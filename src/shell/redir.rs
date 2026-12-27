@@ -31,7 +31,10 @@ pub fn internal_fd(fd: i32) -> i32 {
 
 enum Src {
     /// An open descriptor to duplicate onto the target; `own` says whether to close it afterwards.
-    Fd { fd: i32, own: bool },
+    Fd {
+        fd: i32,
+        own: bool,
+    },
     Close,
     /// `n>&m-`: duplicate and close m.
     Move(i32),
@@ -103,16 +106,24 @@ impl Shell {
             RKind::In(_) => (sys::O_RDONLY, false),
             RKind::Out(_) | RKind::OutErr(_) => (sys::O_WRONLY | sys::O_CREAT | sys::O_TRUNC, true),
             RKind::Clobber(_) => (sys::O_WRONLY | sys::O_CREAT | sys::O_TRUNC, false),
-            RKind::Append(_) | RKind::AppendErr(_) => (sys::O_WRONLY | sys::O_CREAT | sys::O_APPEND, false),
+            RKind::Append(_) | RKind::AppendErr(_) => {
+                (sys::O_WRONLY | sys::O_CREAT | sys::O_APPEND, false)
+            }
             RKind::InOut(_) => (sys::O_RDWR | sys::O_CREAT, false),
             _ => (sys::O_RDONLY, false),
         };
         let c = bytes::cstring(path);
         if clobber_check && self.opts.noclobber {
-            match sys::open_(&c, (flags & !sys::O_TRUNC) | sys::O_EXCL | sys::O_CLOEXEC, 0o666) {
+            match sys::open_(
+                &c,
+                (flags & !sys::O_TRUNC) | sys::O_EXCL | sys::O_CLOEXEC,
+                0o666,
+            ) {
                 Ok(fd) => return Some(fd),
                 Err(e) if e.raw_os_error() == Some(sys::EEXIST) => {
-                    let regular = std::fs::metadata(bytes::path(path)).map(|m| m.is_file()).unwrap_or(false);
+                    let regular = std::fs::metadata(bytes::path(path))
+                        .map(|m| m.is_file())
+                        .unwrap_or(false);
                     if regular {
                         self.msg(&format!("{}: cannot overwrite existing file", path));
                         return None;
@@ -146,7 +157,9 @@ impl Shell {
             "/dev/stdin" => Some(0),
             "/dev/stdout" => Some(1),
             "/dev/stderr" => Some(2),
-            _ => path.strip_prefix("/dev/fd/").and_then(|s| s.parse::<i32>().ok()),
+            _ => path
+                .strip_prefix("/dev/fd/")
+                .and_then(|s| s.parse::<i32>().ok()),
         };
         if let Some(n) = n {
             if sys::fd_is_open(n) {
@@ -154,7 +167,10 @@ impl Shell {
             }
             return None;
         }
-        let net = path.strip_prefix("/dev/tcp/").map(|r| (r, true)).or_else(|| path.strip_prefix("/dev/udp/").map(|r| (r, false)));
+        let net = path
+            .strip_prefix("/dev/tcp/")
+            .map(|r| (r, true))
+            .or_else(|| path.strip_prefix("/dev/udp/").map(|r| (r, false)));
         if let Some((rest, tcp)) = net {
             let mut it = rest.splitn(2, '/');
             let host = it.next().unwrap_or("");
@@ -170,7 +186,9 @@ impl Shell {
                     Err(e) => Err(e),
                 }
             } else {
-                match std::net::UdpSocket::bind("0.0.0.0:0").and_then(|s| s.connect(addr.as_str()).map(|_| s)) {
+                match std::net::UdpSocket::bind("0.0.0.0:0")
+                    .and_then(|s| s.connect(addr.as_str()).map(|_| s))
+                {
                     Ok(s) => Ok(s.into_raw_fd()),
                     Err(e) => Err(e),
                 }
@@ -210,13 +228,20 @@ impl Shell {
         sys::close_(w);
         sys::close_(r);
         // too big for a pipe: unlinked temporary file
-        let dir = self.var_str("TMPDIR").filter(|d| !d.is_empty()).unwrap_or_else(|| "/tmp".to_string());
+        let dir = self
+            .var_str("TMPDIR")
+            .filter(|d| !d.is_empty())
+            .unwrap_or_else(|| "/tmp".to_string());
         let pid = sys::getpid_();
         for _ in 0..100 {
             let n = HERE_COUNTER.fetch_add(1, Ordering::Relaxed);
             let path = format!("{}/mitos-here-{}-{}-{}", dir, pid, n, self.next_random());
             let c = bytes::cstring(&path);
-            match sys::open_(&c, sys::O_RDWR | sys::O_CREAT | sys::O_EXCL | sys::O_CLOEXEC, 0o600) {
+            match sys::open_(
+                &c,
+                sys::O_RDWR | sys::O_CREAT | sys::O_EXCL | sys::O_CLOEXEC,
+                0o600,
+            ) {
                 Ok(fd) => {
                     let _ = std::fs::remove_file(bytes::path(&path));
                     sys::write_all(fd, &data)?;
@@ -231,7 +256,10 @@ impl Shell {
     }
 
     fn apply_one(&mut self, r: &Redir, mode: RMode, scope: &mut RedirScope) -> R<bool> {
-        let is_input = matches!(r.kind, RKind::In(_) | RKind::InOut(_) | RKind::DupIn(_) | RKind::Here(_) | RKind::HereStr(_));
+        let is_input = matches!(
+            r.kind,
+            RKind::In(_) | RKind::InOut(_) | RKind::DupIn(_) | RKind::Here(_) | RKind::HereStr(_)
+        );
         let both = matches!(r.kind, RKind::OutErr(_) | RKind::AppendErr(_));
         // the descriptor being redirected
         let mut var_target: Option<String> = None;
@@ -248,7 +276,10 @@ impl Shell {
                 // `{var}>&-` closes the descriptor the variable holds; otherwise allocate one
                 let closing = matches!(&r.kind, RKind::DupIn(w) | RKind::DupOut(w) if w.as_plain().as_deref() == Some("-"));
                 if closing {
-                    match self.var_str(name).and_then(|s| s.trim().parse::<i32>().ok()) {
+                    match self
+                        .var_str(name)
+                        .and_then(|s| s.trim().parse::<i32>().ok())
+                    {
                         Some(n) => n,
                         None => {
                             self.msg(&format!("{}: ambiguous redirect", name));
@@ -262,7 +293,13 @@ impl Shell {
             }
         };
         let src = match &r.kind {
-            RKind::In(w) | RKind::Out(w) | RKind::Append(w) | RKind::Clobber(w) | RKind::InOut(w) | RKind::OutErr(w) | RKind::AppendErr(w) => {
+            RKind::In(w)
+            | RKind::Out(w)
+            | RKind::Append(w)
+            | RKind::Clobber(w)
+            | RKind::InOut(w)
+            | RKind::OutErr(w)
+            | RKind::AppendErr(w) => {
                 let path = match self.redir_word(w)? {
                     Some(p) => p,
                     None => return Ok(false),
@@ -296,7 +333,10 @@ impl Shell {
                             return Ok(false);
                         }
                     }
-                } else if let Some(d) = t.strip_suffix('-').filter(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit())) {
+                } else if let Some(d) = t
+                    .strip_suffix('-')
+                    .filter(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit()))
+                {
                     match d.parse::<i32>() {
                         Ok(n) if sys::fd_is_open(n) => Src::Move(n),
                         _ => {
@@ -328,7 +368,10 @@ impl Shell {
                 match self.text_fd(&text) {
                     Ok(fd) => Src::Fd { fd, own: true },
                     Err(e) => {
-                        self.msg(&format!("cannot create temp file for here-document: {}", sys::io_message(&e)));
+                        self.msg(&format!(
+                            "cannot create temp file for here-document: {}",
+                            sys::io_message(&e)
+                        ));
                         return Ok(false);
                     }
                 }
@@ -339,7 +382,10 @@ impl Shell {
                 match self.text_fd(&text) {
                     Ok(fd) => Src::Fd { fd, own: true },
                     Err(e) => {
-                        self.msg(&format!("cannot create temp file for here-document: {}", sys::io_message(&e)));
+                        self.msg(&format!(
+                            "cannot create temp file for here-document: {}",
+                            sys::io_message(&e)
+                        ));
                         return Ok(false);
                     }
                 }

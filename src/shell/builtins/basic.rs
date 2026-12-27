@@ -1,7 +1,7 @@
 //! echo, pwd, cd and the directory stack, exit/return/break/shift, eval/source/exec, let, umask, ulimit.
 
-use super::super::*;
 use super::super::procs::Lookup;
+use super::super::*;
 use std::os::unix::fs::MetadataExt;
 
 fn parse_num(s: &str) -> Option<i64> {
@@ -123,7 +123,10 @@ impl Shell {
         let mut i = 0;
         while i < args.len() {
             let a = &args[i];
-            if a.len() > 1 && a.starts_with('-') && a[1..].chars().all(|c| matches!(c, 'n' | 'e' | 'E')) {
+            if a.len() > 1
+                && a.starts_with('-')
+                && a[1..].chars().all(|c| matches!(c, 'n' | 'e' | 'E'))
+            {
                 for c in a[1..].chars() {
                     match c {
                         'n' => newline = false,
@@ -160,7 +163,9 @@ impl Shell {
     // ----- directories -----------------------------------------------------------------------
 
     fn physical_cwd(&mut self) -> Option<String> {
-        std::env::current_dir().ok().map(|p| bytes::path_to_string(&p))
+        std::env::current_dir()
+            .ok()
+            .map(|p| bytes::path_to_string(&p))
     }
 
     pub fn bi_pwd(&mut self, args: &[String]) -> R<i32> {
@@ -201,7 +206,10 @@ impl Shell {
     }
 
     fn same_dir(&self, a: &str, b: &str) -> bool {
-        match (std::fs::metadata(bytes::path(a)), std::fs::metadata(bytes::path(b))) {
+        match (
+            std::fs::metadata(bytes::path(a)),
+            std::fs::metadata(bytes::path(b)),
+        ) {
             (Ok(x), Ok(y)) => x.dev() == y.dev() && x.ino() == y.ino(),
             _ => false,
         }
@@ -209,7 +217,11 @@ impl Shell {
 
     /// Joins `dir` to `cur` and removes `.` and `..` components without touching the file system.
     fn logical_path(cur: &str, dir: &str) -> String {
-        let full = if dir.starts_with('/') { dir.to_string() } else { format!("{}/{}", cur, dir) };
+        let full = if dir.starts_with('/') {
+            dir.to_string()
+        } else {
+            format!("{}/{}", cur, dir)
+        };
         let mut parts: Vec<&str> = Vec::new();
         for c in full.split('/') {
             match c {
@@ -234,7 +246,11 @@ impl Shell {
         let (target, new_pwd): (String, Option<String>) = if physical {
             (dir.to_string(), None)
         } else {
-            let base = if old_phys_ok { old.clone() } else { self.physical_cwd().unwrap_or_else(|| "/".to_string()) };
+            let base = if old_phys_ok {
+                old.clone()
+            } else {
+                self.physical_cwd().unwrap_or_else(|| "/".to_string())
+            };
             let l = Self::logical_path(&base, dir);
             (l.clone(), Some(l))
         };
@@ -318,10 +334,21 @@ impl Shell {
             return Ok(1);
         }
         let mut via_cdpath = false;
-        if !dir.starts_with('/') && !dir.starts_with("./") && !dir.starts_with("../") && dir != "." && dir != ".." {
+        if !dir.starts_with('/')
+            && !dir.starts_with("./")
+            && !dir.starts_with("../")
+            && dir != "."
+            && dir != ".."
+        {
             if let Some(cp) = self.var_str("CDPATH") {
                 for ent in cp.split(':') {
-                    let cand = if ent.is_empty() { dir.clone() } else if ent.ends_with('/') { format!("{}{}", ent, dir) } else { format!("{}/{}", ent, dir) };
+                    let cand = if ent.is_empty() {
+                        dir.clone()
+                    } else if ent.ends_with('/') {
+                        format!("{}{}", ent, dir)
+                    } else {
+                        format!("{}/{}", ent, dir)
+                    };
                     if procs::is_directory(&cand) {
                         via_cdpath = !ent.is_empty() && ent != ".";
                         dir = cand;
@@ -365,7 +392,8 @@ impl Shell {
             Some(i) => (&dir[..=i], &dir[i + 1..]),
             None => ("", dir),
         };
-        let rd = std::fs::read_dir(bytes::path(if parent.is_empty() { "." } else { parent })).ok()?;
+        let rd =
+            std::fs::read_dir(bytes::path(if parent.is_empty() { "." } else { parent })).ok()?;
         for e in rd.flatten() {
             let n = bytes::os_to_string(&e.file_name());
             if procs::edit_distance(base, &n, 1).is_some() && e.path().is_dir() {
@@ -414,7 +442,10 @@ impl Shell {
                         }
                     }
                 }
-            } else if a.starts_with('+') && a.len() > 1 && a[1..].chars().all(|c| c.is_ascii_digit()) {
+            } else if a.starts_with('+')
+                && a.len() > 1
+                && a[1..].chars().all(|c| c.is_ascii_digit())
+            {
                 index = Some(a.clone());
             } else {
                 self.builtin_msg("dirs", &format!("{}: invalid argument", a));
@@ -429,14 +460,21 @@ impl Shell {
         let list = self.dirs_list(long);
         if let Some(ix) = index {
             let n: usize = ix[1..].parse().unwrap_or(0);
-            let idx = if ix.starts_with('-') { list.len().checked_sub(1 + n) } else { Some(n) };
+            let idx = if ix.starts_with('-') {
+                list.len().checked_sub(1 + n)
+            } else {
+                Some(n)
+            };
             return match idx.and_then(|i| list.get(i)) {
                 Some(d) => {
                     self.out(&format!("{}\n", d));
                     Ok(0)
                 }
                 None => {
-                    self.builtin_msg("dirs", &format!("{}: directory stack index out of range", ix));
+                    self.builtin_msg(
+                        "dirs",
+                        &format!("{}: directory stack index out of range", ix),
+                    );
                     Ok(1)
                 }
             };
@@ -465,7 +503,10 @@ impl Shell {
         for a in args {
             if a == "-n" {
                 no_cd = true;
-            } else if (a.starts_with('+') || a.starts_with('-')) && a.len() > 1 && a[1..].chars().all(|c| c.is_ascii_digit()) {
+            } else if (a.starts_with('+') || a.starts_with('-'))
+                && a.len() > 1
+                && a[1..].chars().all(|c| c.is_ascii_digit())
+            {
                 operand = Some(a.clone());
             } else if a.starts_with('-') && a.len() > 1 {
                 self.builtin_msg("pushd", &format!("{}: invalid option", a));
@@ -498,15 +539,26 @@ impl Shell {
                     let _ = top;
                 }
             }
-            Some(o) if (o.starts_with('+') || o.starts_with('-')) && o.len() > 1 && o[1..].chars().all(|c| c.is_ascii_digit()) => {
+            Some(o)
+                if (o.starts_with('+') || o.starts_with('-'))
+                    && o.len() > 1
+                    && o[1..].chars().all(|c| c.is_ascii_digit()) =>
+            {
                 let n: usize = o[1..].parse().unwrap_or(0);
                 let mut full = vec![pwd];
                 full.extend(self.dirstack.iter().cloned());
-                let idx = if o.starts_with('-') { full.len().checked_sub(1 + n) } else { Some(n) };
+                let idx = if o.starts_with('-') {
+                    full.len().checked_sub(1 + n)
+                } else {
+                    Some(n)
+                };
                 let idx = match idx.filter(|i| *i < full.len()) {
                     Some(i) => i,
                     None => {
-                        self.builtin_msg("pushd", &format!("{}: directory stack index out of range", o));
+                        self.builtin_msg(
+                            "pushd",
+                            &format!("{}: directory stack index out of range", o),
+                        );
                         return Ok(1);
                     }
                 };
@@ -547,7 +599,10 @@ impl Shell {
         for a in args {
             if a == "-n" {
                 no_cd = true;
-            } else if (a.starts_with('+') || a.starts_with('-')) && a.len() > 1 && a[1..].chars().all(|c| c.is_ascii_digit()) {
+            } else if (a.starts_with('+') || a.starts_with('-'))
+                && a.len() > 1
+                && a[1..].chars().all(|c| c.is_ascii_digit())
+            {
                 operand = Some(a.clone());
             } else if a.starts_with('-') {
                 self.builtin_msg("popd", &format!("{}: invalid option", a));
@@ -577,7 +632,11 @@ impl Shell {
             Some(o) => {
                 let n: usize = o[1..].parse().unwrap_or(0);
                 let total = self.dirstack.len() + 1;
-                let idx = if o.starts_with('-') { total.checked_sub(1 + n) } else { Some(n) };
+                let idx = if o.starts_with('-') {
+                    total.checked_sub(1 + n)
+                } else {
+                    Some(n)
+                };
                 match idx.filter(|i| *i < total) {
                     Some(0) => {
                         let top = self.dirstack[0].clone();
@@ -593,7 +652,10 @@ impl Shell {
                         self.dirstack.remove(i - 1);
                     }
                     None => {
-                        self.builtin_msg("popd", &format!("{}: directory stack index out of range", o));
+                        self.builtin_msg(
+                            "popd",
+                            &format!("{}: directory stack index out of range", o),
+                        );
                         return Ok(1);
                     }
                 }
@@ -608,7 +670,11 @@ impl Shell {
         let mut code = self.status;
         if self.mode.interactive && !self.forked && self.builtin_depth <= 1 {
             // an interactive shell says what it is doing
-            self.err(if self.mode.login { "logout\n" } else { "exit\n" });
+            self.err(if self.mode.login {
+                "logout\n"
+            } else {
+                "exit\n"
+            });
         }
         if let Some(a) = args.first() {
             match parse_num(a) {
@@ -625,12 +691,20 @@ impl Shell {
                 }
             }
         }
-        if self.mode.interactive && self.builtin_depth <= 1 && self.jobs.any_running_or_stopped() && !self.exit_warned
-            && (self.jobs.any_stopped() || self.shopts.checkjobs) {
-                self.exit_warned = true;
-                self.err(if self.jobs.any_stopped() { "There are stopped jobs.\n" } else { "There are running jobs.\n" });
-                return Ok(1);
-            }
+        if self.mode.interactive
+            && self.builtin_depth <= 1
+            && self.jobs.any_running_or_stopped()
+            && !self.exit_warned
+            && (self.jobs.any_stopped() || self.shopts.checkjobs)
+        {
+            self.exit_warned = true;
+            self.err(if self.jobs.any_stopped() {
+                "There are stopped jobs.\n"
+            } else {
+                "There are running jobs.\n"
+            });
+            return Ok(1);
+        }
         Err(Ctl::Exit(code))
     }
 
@@ -657,7 +731,10 @@ impl Shell {
             }
         }
         if self.func_depth() == 0 && self.source_depth == 0 && self.trap_depth == 0 {
-            self.builtin_msg("return", "can only `return' from a function or sourced script");
+            self.builtin_msg(
+                "return",
+                "can only `return' from a function or sourced script",
+            );
             return Ok(1);
         }
         Err(Ctl::Return(code))
@@ -686,7 +763,11 @@ impl Shell {
             return Ok(0);
         }
         let n = (n as u64).min(self.loop_depth as u64) as u32;
-        Err(if is_break { Ctl::Break(n) } else { Ctl::Continue(n) })
+        Err(if is_break {
+            Ctl::Break(n)
+        } else {
+            Ctl::Continue(n)
+        })
     }
 
     pub fn bi_shift(&mut self, args: &[String]) -> R<i32> {
@@ -743,8 +824,15 @@ impl Shell {
             let mut found = None;
             if self.shopts.sourcepath {
                 for d in self.path_dirs() {
-                    let cand = if d.ends_with('/') { format!("{}{}", d, file) } else { format!("{}/{}", d, file) };
-                    if std::fs::metadata(bytes::path(&cand)).map(|m| m.is_file()).unwrap_or(false) {
+                    let cand = if d.ends_with('/') {
+                        format!("{}{}", d, file)
+                    } else {
+                        format!("{}/{}", d, file)
+                    };
+                    if std::fs::metadata(bytes::path(&cand))
+                        .map(|m| m.is_file())
+                        .unwrap_or(false)
+                    {
                         found = Some(cand);
                         break;
                     }
@@ -753,7 +841,11 @@ impl Shell {
             match found {
                 Some(p) => p,
                 None => {
-                    if !self.opts.posix && std::fs::metadata(bytes::path(&file)).map(|m| m.is_file()).unwrap_or(false) {
+                    if !self.opts.posix
+                        && std::fs::metadata(bytes::path(&file))
+                            .map(|m| m.is_file())
+                            .unwrap_or(false)
+                    {
                         file.clone()
                     } else {
                         self.builtin_msg(name, &format!("{}: file not found", file));
@@ -766,7 +858,11 @@ impl Shell {
             self.builtin_msg(name, &format!("{}: restricted", path));
             return Ok(1);
         }
-        let extra = if a.len() > 1 { Some(a[1..].to_vec()) } else { None };
+        let extra = if a.len() > 1 {
+            Some(a[1..].to_vec())
+        } else {
+            None
+        };
         self.source_file(&path, extra)
     }
 
@@ -802,7 +898,11 @@ impl Shell {
         if p.has('l') {
             argv[0] = format!("-{}", argv[0]);
         }
-        let envp = if p.has('c') { Vec::new() } else { self.child_env() };
+        let envp = if p.has('c') {
+            Vec::new()
+        } else {
+            self.child_env()
+        };
         if self.mode.interactive && self.term.job_control {
             // the new program takes over the terminal as it is
             if let Some(m) = self.term.modes {
@@ -824,7 +924,17 @@ impl Shell {
             self.set_signal_trap(s as i32, a);
         }
         if self.mode.interactive {
-            for s in [sys::SIGINT, sys::SIGTERM, sys::SIGQUIT, sys::SIGTSTP, sys::SIGTTIN, sys::SIGTTOU, sys::SIGCHLD, sys::SIGWINCH, sys::SIGHUP] {
+            for s in [
+                sys::SIGINT,
+                sys::SIGTERM,
+                sys::SIGQUIT,
+                sys::SIGTSTP,
+                sys::SIGTTIN,
+                sys::SIGTTOU,
+                sys::SIGCHLD,
+                sys::SIGWINCH,
+                sys::SIGHUP,
+            ] {
                 if self.traps.sigs[s as usize].is_none() {
                     self.restore_signal_default(s);
                 }
@@ -891,8 +1001,16 @@ impl Shell {
             format!("u={},g={},o={}", part(6), part(3), part(0))
         };
         if ops.is_empty() {
-            let text = if symbolic { sym(cur) } else { format!("{:04o}", cur) };
-            let out = if p.has('p') { format!("umask {}{}\n", if symbolic { "-S " } else { "" }, text) } else { format!("{}\n", text) };
+            let text = if symbolic {
+                sym(cur)
+            } else {
+                format!("{:04o}", cur)
+            };
+            let out = if p.has('p') {
+                format!("umask {}{}\n", if symbolic { "-S " } else { "" }, text)
+            } else {
+                format!("{}\n", text)
+            };
             self.out(&out);
             return Ok(0);
         }
@@ -928,7 +1046,13 @@ impl Shell {
                 who = 0o777;
             }
             if i >= cs.len() || !matches!(cs[i], '+' | '-' | '=') {
-                self.builtin_msg("umask", &format!("`{}': invalid symbolic mode operator", cs.get(i).copied().unwrap_or(' ')));
+                self.builtin_msg(
+                    "umask",
+                    &format!(
+                        "`{}': invalid symbolic mode operator",
+                        cs.get(i).copied().unwrap_or(' ')
+                    ),
+                );
                 return Ok(1);
             }
             while i < cs.len() && matches!(cs[i], '+' | '-' | '=') {
@@ -941,7 +1065,10 @@ impl Shell {
                         'w' => 2,
                         'x' => 1,
                         c => {
-                            self.builtin_msg("umask", &format!("`{}': invalid symbolic mode character", c));
+                            self.builtin_msg(
+                                "umask",
+                                &format!("`{}': invalid symbolic mode character", c),
+                            );
                             return Ok(1);
                         }
                     };
@@ -963,17 +1090,35 @@ impl Shell {
     pub fn bi_ulimit(&mut self, args: &[String]) -> R<i32> {
         // (flag, resource, divisor, description, unit)
         const TABLE: &[(char, i32, u64, &str, &str)] = &[
-            ('R', sys::RLIMIT_RTTIME, 1, "real-time non-blocking time", "microseconds"),
+            (
+                'R',
+                sys::RLIMIT_RTTIME,
+                1,
+                "real-time non-blocking time",
+                "microseconds",
+            ),
             ('c', sys::RLIMIT_CORE, 1024, "core file size", "blocks"),
             ('d', sys::RLIMIT_DATA, 1024, "data seg size", "kbytes"),
             ('e', sys::RLIMIT_NICE, 1, "scheduling priority", ""),
             ('f', sys::RLIMIT_FSIZE, 1024, "file size", "blocks"),
             ('i', sys::RLIMIT_SIGPENDING, 1, "pending signals", ""),
-            ('l', sys::RLIMIT_MEMLOCK, 1024, "max locked memory", "kbytes"),
+            (
+                'l',
+                sys::RLIMIT_MEMLOCK,
+                1024,
+                "max locked memory",
+                "kbytes",
+            ),
             ('m', sys::RLIMIT_RSS, 1024, "max memory size", "kbytes"),
             ('n', sys::RLIMIT_NOFILE, 1, "open files", ""),
             ('p', -1, 512, "pipe size", "512 bytes"),
-            ('q', sys::RLIMIT_MSGQUEUE, 1, "POSIX message queues", "bytes"),
+            (
+                'q',
+                sys::RLIMIT_MSGQUEUE,
+                1,
+                "POSIX message queues",
+                "bytes",
+            ),
             ('r', sys::RLIMIT_RTPRIO, 1, "real-time priority", ""),
             ('s', sys::RLIMIT_STACK, 1024, "stack size", "kbytes"),
             ('t', sys::RLIMIT_CPU, 1, "cpu time", "seconds"),
@@ -987,14 +1132,27 @@ impl Shell {
         };
         let (mut soft, mut hard) = (p.has('S'), p.has('H'));
         let show_all = p.has('a');
-        let mut selected: Vec<char> = p.flags.iter().filter(|f| TABLE.iter().any(|t| t.0 == f.c) || f.c == 'k' || f.c == 'b' || f.c == 'P' || f.c == 'T').map(|f| f.c).collect();
+        let mut selected: Vec<char> = p
+            .flags
+            .iter()
+            .filter(|f| {
+                TABLE.iter().any(|t| t.0 == f.c)
+                    || f.c == 'k'
+                    || f.c == 'b'
+                    || f.c == 'P'
+                    || f.c == 'T'
+            })
+            .map(|f| f.c)
+            .collect();
         selected.retain(|c| TABLE.iter().any(|t| t.0 == *c));
         let ops = &args[p.idx..];
         let get = |res: i32, hard_limit: bool| -> Option<u64> {
             if res < 0 {
                 return Some(8 * 512);
             }
-            sys::get_rlimit(res).ok().map(|r| if hard_limit { r.max } else { r.cur })
+            sys::get_rlimit(res)
+                .ok()
+                .map(|r| if hard_limit { r.max } else { r.cur })
         };
         let fmt = |v: u64, div: u64, res: i32| -> String {
             if v == sys::RLIM_INFINITY {
@@ -1012,8 +1170,17 @@ impl Shell {
                     Some(v) => v,
                     None => continue,
                 };
-                let unit = if t.4.is_empty() { format!("-{}", t.0) } else { format!("{}, -{}", t.4, t.0) };
-                out.push_str(&format!("{:<26}{:>16} {}\n", t.3, format!("({})", unit), fmt(v, t.2, t.1)));
+                let unit = if t.4.is_empty() {
+                    format!("-{}", t.0)
+                } else {
+                    format!("{}, -{}", t.4, t.0)
+                };
+                out.push_str(&format!(
+                    "{:<26}{:>16} {}\n",
+                    t.3,
+                    format!("({})", unit),
+                    fmt(v, t.2, t.1)
+                ));
             }
             // bash right-aligns the "(unit, -x)" column
             let mut aligned = String::new();
@@ -1025,12 +1192,23 @@ impl Shell {
             return Ok(0);
         }
         let flag = selected.last().copied().unwrap_or('f');
-        let t = TABLE.iter().find(|t| t.0 == flag).copied().unwrap_or(TABLE[4]);
+        let t = TABLE
+            .iter()
+            .find(|t| t.0 == flag)
+            .copied()
+            .unwrap_or(TABLE[4]);
         if ops.is_empty() {
             let v = match get(t.1, hard && !soft) {
                 Some(v) => v,
                 None => {
-                    self.builtin_msg("ulimit", &format!("{}: cannot get limit: {}", t.3, sys::io_message(&std::io::Error::last_os_error())));
+                    self.builtin_msg(
+                        "ulimit",
+                        &format!(
+                            "{}: cannot get limit: {}",
+                            t.3,
+                            sys::io_message(&std::io::Error::last_os_error())
+                        ),
+                    );
                     return Ok(1);
                 }
             };
@@ -1064,9 +1242,15 @@ impl Shell {
             soft = true;
             hard = true;
         }
-        let new = sys::Rlimit { cur: if soft { val } else { cur.cur }, max: if hard { val } else { cur.max } };
+        let new = sys::Rlimit {
+            cur: if soft { val } else { cur.cur },
+            max: if hard { val } else { cur.max },
+        };
         if let Err(e) = sys::set_rlimit(t.1, new) {
-            self.builtin_msg("ulimit", &format!("{}: cannot modify limit: {}", t.3, sys::io_message(&e)));
+            self.builtin_msg(
+                "ulimit",
+                &format!("{}: cannot modify limit: {}", t.3, sys::io_message(&e)),
+            );
             return Ok(1);
         }
         Ok(0)
@@ -1088,7 +1272,16 @@ impl Shell {
         let Some(f) = funcs.get(n) else { return Ok(1) };
         let line = f.call_line;
         let file = f.caller_file.clone();
-        let caller_name = funcs.get(n + 1).map(|g| if g.kind == FrameKind::Source { "source".to_string() } else { g.name.clone() }).unwrap_or_else(|| "main".to_string());
+        let caller_name = funcs
+            .get(n + 1)
+            .map(|g| {
+                if g.kind == FrameKind::Source {
+                    "source".to_string()
+                } else {
+                    g.name.clone()
+                }
+            })
+            .unwrap_or_else(|| "main".to_string());
         if args.is_empty() {
             self.out(&format!("{} {}\n", line, file));
         } else {

@@ -55,7 +55,16 @@ fn same(a: char, b: char, nc: bool) -> bool {
 
 impl SetSpec {
     fn matches(&self, c: char, nc: bool) -> bool {
-        let mut hit = self.chars.iter().any(|&x| same(x, c, nc)) || self.ranges.iter().any(|&(a, b)| (a <= c && c <= b) || (nc && ((a <= fold(c) && fold(c) <= b) || (c.to_ascii_uppercase() >= a && c.to_ascii_uppercase() <= b)))) || self.classes.iter().any(|n| class_has(n, c) || (nc && (n == "upper" || n == "lower") && c.is_alphabetic()));
+        let mut hit = self.chars.iter().any(|&x| same(x, c, nc))
+            || self.ranges.iter().any(|&(a, b)| {
+                (a <= c && c <= b)
+                    || (nc
+                        && ((a <= fold(c) && fold(c) <= b)
+                            || (c.to_ascii_uppercase() >= a && c.to_ascii_uppercase() <= b)))
+            })
+            || self.classes.iter().any(|n| {
+                class_has(n, c) || (nc && (n == "upper" || n == "lower") && c.is_alphabetic())
+            });
         if self.neg {
             hit = !hit;
         }
@@ -112,7 +121,23 @@ pub fn unescape(p: &str) -> String {
 pub fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 4);
     for c in s.chars() {
-        if matches!(c, '\\' | '*' | '?' | '[' | ']' | '(' | ')' | '|' | '!' | '@' | '+' | '{' | '}' | '^' | '-') {
+        if matches!(
+            c,
+            '\\' | '*'
+                | '?'
+                | '['
+                | ']'
+                | '('
+                | ')'
+                | '|'
+                | '!'
+                | '@'
+                | '+'
+                | '{'
+                | '}'
+                | '^'
+                | '-'
+        ) {
             out.push('\\');
         }
         out.push(c);
@@ -205,7 +230,9 @@ fn parse_items(chars: &[char], extglob: bool) -> Vec<Item> {
                     i += 1;
                 }
             }
-            '*' | '?' | '+' | '@' | '!' if extglob && i + 1 < chars.len() && chars[i + 1] == '(' => {
+            '*' | '?' | '+' | '@' | '!'
+                if extglob && i + 1 < chars.len() && chars[i + 1] == '(' =>
+            {
                 // find the matching parenthesis
                 let mut depth = 0;
                 let mut j = i + 1;
@@ -247,11 +274,18 @@ fn parse_items(chars: &[char], extglob: bool) -> Vec<Item> {
                     j += 1;
                 }
                 if closed {
-                    let parsed: Vec<Vec<Item>> = alts.iter().map(|a| parse_items(a, extglob)).collect();
+                    let parsed: Vec<Vec<Item>> =
+                        alts.iter().map(|a| parse_items(a, extglob)).collect();
                     items.push(Item::Ext(c, parsed));
                     i = j + 1;
                 } else {
-                    items.push(if c == '*' { Item::Star } else if c == '?' { Item::Any } else { Item::Lit(c) });
+                    items.push(if c == '*' {
+                        Item::Star
+                    } else if c == '?' {
+                        Item::Any
+                    } else {
+                        Item::Lit(c)
+                    });
                     i += 1;
                 }
             }
@@ -358,7 +392,10 @@ fn ext_rep(alts: &[Vec<Item>], rest: &[Item], t: &[char], need_one: bool, nc: bo
 fn ext(kind: char, alts: &[Vec<Item>], rest: &[Item], t: &[char], nc: bool) -> bool {
     match kind {
         '@' => (0..=t.len()).any(|k| any_alt(alts, &t[..k], nc) && m(rest, &t[k..], nc)),
-        '?' => m(rest, t, nc) || (0..=t.len()).any(|k| any_alt(alts, &t[..k], nc) && m(rest, &t[k..], nc)),
+        '?' => {
+            m(rest, t, nc)
+                || (0..=t.len()).any(|k| any_alt(alts, &t[..k], nc) && m(rest, &t[k..], nc))
+        }
         '*' => ext_rep(alts, rest, t, false, nc),
         '+' => ext_rep(alts, rest, t, true, nc),
         '!' => (0..=t.len()).any(|k| !any_alt(alts, &t[..k], nc) && m(rest, &t[k..], nc)),
@@ -369,9 +406,24 @@ fn ext(kind: char, alts: &[Vec<Item>], rest: &[Item], t: &[char], nc: bool) -> b
 impl Pattern {
     pub fn new(pat: &str, extglob: bool, nocase: bool) -> Pattern {
         let chars: Vec<char> = pat.chars().collect();
-        let plain = !pat.chars().any(|c| matches!(c, '\\' | '*' | '?' | '[' | '+' | '@' | '!')) || (!has_glob_chars(pat, extglob) && !pat.contains('\\'));
-        let literal = if plain && !nocase { Some(pat.to_string()) } else { None };
-        Pattern { items: if literal.is_some() { Vec::new() } else { parse_items(&chars, extglob) }, nocase, literal }
+        let plain = !pat
+            .chars()
+            .any(|c| matches!(c, '\\' | '*' | '?' | '[' | '+' | '@' | '!'))
+            || (!has_glob_chars(pat, extglob) && !pat.contains('\\'));
+        let literal = if plain && !nocase {
+            Some(pat.to_string())
+        } else {
+            None
+        };
+        Pattern {
+            items: if literal.is_some() {
+                Vec::new()
+            } else {
+                parse_items(&chars, extglob)
+            },
+            nocase,
+            literal,
+        }
     }
 
     pub fn is_match(&self, text: &str) -> bool {
@@ -449,15 +501,26 @@ fn join(base: &str, name: &str) -> String {
 }
 
 fn dir_entries(dir: &str) -> Vec<String> {
-    let path = if dir.is_empty() { bytes::path(".") } else { bytes::path(dir) };
-    let Ok(rd) = fs::read_dir(path) else { return Vec::new() };
-    let mut v: Vec<String> = rd.filter_map(|e| e.ok()).map(|e| bytes::os_to_string(&e.file_name())).collect();
+    let path = if dir.is_empty() {
+        bytes::path(".")
+    } else {
+        bytes::path(dir)
+    };
+    let Ok(rd) = fs::read_dir(path) else {
+        return Vec::new();
+    };
+    let mut v: Vec<String> = rd
+        .filter_map(|e| e.ok())
+        .map(|e| bytes::os_to_string(&e.file_name()))
+        .collect();
     v.sort();
     v
 }
 
 fn is_dir(path: &str) -> bool {
-    fs::metadata(bytes::path(if path.is_empty() { "." } else { path })).map(|m| m.is_dir()).unwrap_or(false)
+    fs::metadata(bytes::path(if path.is_empty() { "." } else { path }))
+        .map(|m| m.is_dir())
+        .unwrap_or(false)
 }
 
 fn exists(path: &str) -> bool {
@@ -490,7 +553,9 @@ fn all_subdirs(base: &str, o: &GlobOpts, out: &mut Vec<String>) {
             continue;
         }
         let p = join(base, &name);
-        let is_link = fs::symlink_metadata(bytes::path(&p)).map(|m| m.file_type().is_symlink()).unwrap_or(false);
+        let is_link = fs::symlink_metadata(bytes::path(&p))
+            .map(|m| m.file_type().is_symlink())
+            .unwrap_or(false);
         if !is_link && is_dir(&p) {
             out.push(p.clone());
             all_subdirs(&p, o, out);
@@ -510,7 +575,11 @@ pub fn expand(pattern: &str, o: &GlobOpts) -> Vec<String> {
     } else {
         results.push(String::new());
     }
-    let last = if trailing_slash { comps.len() - 2 } else { comps.len() - 1 };
+    let last = if trailing_slash {
+        comps.len() - 2
+    } else {
+        comps.len() - 1
+    };
     for k in start..=last.max(start) {
         if k > last {
             break;
@@ -588,10 +657,24 @@ pub fn expand(pattern: &str, o: &GlobOpts) -> Vec<String> {
         }
     }
     if trailing_slash {
-        results = results.into_iter().filter(|p| is_dir(p)).map(|p| if p.ends_with('/') { p } else { format!("{}/", p) }).collect();
+        results = results
+            .into_iter()
+            .filter(|p| is_dir(p))
+            .map(|p| {
+                if p.ends_with('/') {
+                    p
+                } else {
+                    format!("{}/", p)
+                }
+            })
+            .collect();
     }
     if !o.ignore.is_empty() {
-        let pats: Vec<Pattern> = o.ignore.iter().map(|p| Pattern::new(p, o.extglob, o.nocase)).collect();
+        let pats: Vec<Pattern> = o
+            .ignore
+            .iter()
+            .map(|p| Pattern::new(p, o.extglob, o.nocase))
+            .collect();
         results.retain(|r| {
             let base = r.rsplit('/').next().unwrap_or(r);
             !pats.iter().any(|p| p.is_match(r) || p.is_match(base)) && base != "." && base != ".."

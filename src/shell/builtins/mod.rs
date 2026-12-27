@@ -14,7 +14,70 @@ use super::exec::{DArg, DVal, EvAssign, DECL_COMMANDS};
 use super::*;
 
 pub const BUILTIN_NAMES: &[&str] = &[
-    ".", ":", "[", "alias", "allow", "bg", "bind", "break", "builtin", "caller", "cd", "command", "compgen", "complete", "compopt", "continue", "declare", "deny", "dirs", "disown", "echo", "enable", "eval", "exec", "exit", "export", "false", "fc", "fg", "getopts", "hash", "help", "history", "jobs", "kill", "let", "local", "logout", "mapfile", "permissions", "popd", "printf", "pushd", "pwd", "read", "readarray", "readonly", "return", "set", "shift", "shopt", "source", "suspend", "test", "times", "trap", "true", "type", "typeset", "ulimit", "umask", "unalias", "unset", "wait",
+    ".",
+    ":",
+    "[",
+    "alias",
+    "allow",
+    "bg",
+    "bind",
+    "break",
+    "builtin",
+    "caller",
+    "cd",
+    "command",
+    "compgen",
+    "complete",
+    "compopt",
+    "continue",
+    "declare",
+    "deny",
+    "dirs",
+    "disown",
+    "echo",
+    "enable",
+    "eval",
+    "exec",
+    "exit",
+    "export",
+    "false",
+    "fc",
+    "fg",
+    "getopts",
+    "hash",
+    "help",
+    "history",
+    "jobs",
+    "kill",
+    "let",
+    "local",
+    "logout",
+    "mapfile",
+    "permissions",
+    "popd",
+    "printf",
+    "pushd",
+    "pwd",
+    "read",
+    "readarray",
+    "readonly",
+    "return",
+    "set",
+    "shift",
+    "shopt",
+    "source",
+    "suspend",
+    "test",
+    "times",
+    "trap",
+    "true",
+    "type",
+    "typeset",
+    "ulimit",
+    "umask",
+    "unalias",
+    "unset",
+    "wait",
 ];
 
 pub fn is_builtin(name: &str) -> bool {
@@ -22,10 +85,30 @@ pub fn is_builtin(name: &str) -> bool {
 }
 
 pub fn is_special_builtin(name: &str) -> bool {
-    matches!(name, ":" | "." | "break" | "continue" | "eval" | "exec" | "exit" | "export" | "readonly" | "return" | "set" | "shift" | "source" | "times" | "trap" | "unset")
+    matches!(
+        name,
+        ":" | "."
+            | "break"
+            | "continue"
+            | "eval"
+            | "exec"
+            | "exit"
+            | "export"
+            | "readonly"
+            | "return"
+            | "set"
+            | "shift"
+            | "source"
+            | "times"
+            | "trap"
+            | "unset"
+    )
 }
 
-pub const KEYWORDS: &[&str] = &["!", "[[", "]]", "case", "coproc", "do", "done", "elif", "else", "esac", "fi", "for", "function", "if", "in", "select", "then", "time", "until", "while", "{", "}"];
+pub const KEYWORDS: &[&str] = &[
+    "!", "[[", "]]", "case", "coproc", "do", "done", "elif", "else", "esac", "fi", "for",
+    "function", "if", "in", "select", "then", "time", "until", "while", "{", "}",
+];
 
 pub fn usage(name: &str) -> &'static str {
     match name {
@@ -116,7 +199,11 @@ impl Parsed {
         self.flags.iter().any(|f| f.c == c && !f.plus)
     }
     pub fn arg(&self, c: char) -> Option<&str> {
-        self.flags.iter().rev().find(|f| f.c == c).and_then(|f| f.arg.as_deref())
+        self.flags
+            .iter()
+            .rev()
+            .find(|f| f.c == c)
+            .and_then(|f| f.arg.as_deref())
     }
 }
 
@@ -136,7 +223,12 @@ pub fn parse_assign_text(s: &str) -> Option<EvAssign> {
     if !crate::parser::is_name(name) {
         return None;
     }
-    Some(EvAssign { name: name.to_string(), sub, append, val: DVal::Scalar(val.to_string()) })
+    Some(EvAssign {
+        name: name.to_string(),
+        sub,
+        append,
+        val: DVal::Scalar(val.to_string()),
+    })
 }
 
 impl Shell {
@@ -169,7 +261,11 @@ impl Shell {
             "test" | "[" => Ok(self.builtin_test(argv)),
             "declare" | "typeset" | "local" | "export" | "readonly" => {
                 // `dargs` carries the command name first (the words as they were expanded)
-                let d = if dargs.is_empty() { args.iter().map(|a| DArg::Word(a.clone())).collect() } else { dargs.into_iter().skip(1).collect() };
+                let d = if dargs.is_empty() {
+                    args.iter().map(|a| DArg::Word(a.clone())).collect()
+                } else {
+                    dargs.into_iter().skip(1).collect()
+                };
                 self.bi_declare(name, d)
             }
             "unset" => self.bi_unset(args),
@@ -211,7 +307,13 @@ impl Shell {
 
     /// Option parsing in the style of the shell's built-ins. `spec` lists option letters; a letter
     /// followed by `:` takes an argument. With `plus`, `+x` is accepted too.
-    pub fn parse_opts(&mut self, name: &str, args: &[String], spec: &str, plus: bool) -> Result<Parsed, i32> {
+    pub fn parse_opts(
+        &mut self,
+        name: &str,
+        args: &[String],
+        spec: &str,
+        plus: bool,
+    ) -> Result<Parsed, i32> {
         let sp: Vec<char> = spec.chars().collect();
         let takes = |c: char| -> Option<bool> {
             let mut i = 0;
@@ -242,11 +344,18 @@ impl Shell {
                 let c = chars[k];
                 match takes(c) {
                     None => {
-                        self.builtin_msg(name, &format!("{}{}: invalid option", if is_plus { "+" } else { "-" }, c));
+                        self.builtin_msg(
+                            name,
+                            &format!("{}{}: invalid option", if is_plus { "+" } else { "-" }, c),
+                        );
                         self.print_usage(name);
                         return Err(2);
                     }
-                    Some(false) => flags.push(Flag { c, arg: None, plus: is_plus }),
+                    Some(false) => flags.push(Flag {
+                        c,
+                        arg: None,
+                        plus: is_plus,
+                    }),
                     Some(true) => {
                         let rest: String = chars[k + 1..].iter().collect();
                         let val = if !rest.is_empty() {
@@ -259,7 +368,11 @@ impl Shell {
                             self.print_usage(name);
                             return Err(2);
                         };
-                        flags.push(Flag { c, arg: Some(val), plus: is_plus });
+                        flags.push(Flag {
+                            c,
+                            arg: Some(val),
+                            plus: is_plus,
+                        });
                         k = chars.len();
                         continue;
                     }

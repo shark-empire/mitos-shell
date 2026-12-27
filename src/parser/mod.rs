@@ -76,7 +76,10 @@ pub struct Parser {
 }
 
 pub(crate) fn is_meta(c: char) -> bool {
-    matches!(c, ' ' | '\t' | '\n' | '|' | '&' | ';' | '(' | ')' | '<' | '>')
+    matches!(
+        c,
+        ' ' | '\t' | '\n' | '|' | '&' | ';' | '(' | ')' | '<' | '>'
+    )
 }
 pub(crate) fn is_blank(c: char) -> bool {
     c == ' ' || c == '\t'
@@ -93,7 +96,8 @@ pub fn is_name(s: &str) -> bool {
 }
 
 const RESERVED: &[&str] = &[
-    "if", "then", "else", "elif", "fi", "case", "esac", "for", "select", "while", "until", "do", "done", "in", "function", "time", "{", "}", "[[", "]]", "!", "coproc",
+    "if", "then", "else", "elif", "fi", "case", "esac", "for", "select", "while", "until", "do",
+    "done", "in", "function", "time", "{", "}", "[[", "]]", "!", "coproc",
 ];
 
 impl Parser {
@@ -150,7 +154,10 @@ impl Parser {
         c
     }
     pub(crate) fn mark(&self) -> Mark {
-        Mark { pos: self.pos, line: self.line }
+        Mark {
+            pos: self.pos,
+            line: self.line,
+        }
     }
     pub(crate) fn reset(&mut self, m: Mark) {
         self.pos = m.pos;
@@ -166,7 +173,9 @@ impl Parser {
     }
     pub(crate) fn eat_str(&mut self, t: &str) -> bool {
         let n = t.chars().count();
-        if self.s.len() >= self.pos + n && self.s[self.pos..self.pos + n].iter().copied().eq(t.chars()) {
+        if self.s.len() >= self.pos + n
+            && self.s[self.pos..self.pos + n].iter().copied().eq(t.chars())
+        {
             for _ in 0..n {
                 self.next();
             }
@@ -196,7 +205,12 @@ impl Parser {
     }
 
     pub(crate) fn error(&self, msg: String, incomplete: bool) -> ParseError {
-        ParseError { msg, line: self.line, incomplete, context: Some(self.line_text(self.pos)) }
+        ParseError {
+            msg,
+            line: self.line,
+            incomplete,
+            context: Some(self.line_text(self.pos)),
+        }
     }
 
     pub(crate) fn unexpected_eof(&self) -> ParseError {
@@ -222,7 +236,10 @@ impl Parser {
                 }
             }
         };
-        self.error(format!("syntax error near unexpected token `{}'", tok), false)
+        self.error(
+            format!("syntax error near unexpected token `{}'", tok),
+            false,
+        )
     }
 
     fn scan_plain_token(&self) -> String {
@@ -277,7 +294,10 @@ impl Parser {
     // ----- operators -----------------------------------------------------------------------
 
     pub(crate) fn peek_operator(&self) -> Option<(&'static str, usize)> {
-        const OPS: &[&str] = &["&>>", ";;&", "<<<", "<<-", "&&", "||", ";;", ";&", "|&", "&>", "<<", "<&", "<>", ">>", ">&", ">|", "|", "&", ";", "(", ")", "<", ">"];
+        const OPS: &[&str] = &[
+            "&>>", ";;&", "<<<", "<<-", "&&", "||", ";;", ";&", "|&", "&>", "<<", "<&", "<>", ">>",
+            ">&", ">|", "|", "&", ";", "(", ")", "<", ">",
+        ];
         for op in OPS {
             if self.looking_at(op) {
                 return Some((op, op.len()));
@@ -308,7 +328,8 @@ impl Parser {
 
     fn expect_reserved(&mut self, kw: &str) -> PResult<()> {
         self.skip_newlines();
-        if self.peek_reserved() == Some(RESERVED.iter().find(|r| **r == kw).copied().unwrap_or("")) {
+        if self.peek_reserved() == Some(RESERVED.iter().find(|r| **r == kw).copied().unwrap_or(""))
+        {
             for _ in 0..kw.chars().count() {
                 self.next();
             }
@@ -351,7 +372,10 @@ impl Parser {
             None => true,
             Some(')') => true,
             Some(';') => self.peek_at(1) == Some(';') || self.peek_at(1) == Some('&'),
-            Some(_) => matches!(self.peek_reserved(), Some("then" | "else" | "elif" | "fi" | "do" | "done" | "esac" | "}")),
+            Some(_) => matches!(
+                self.peek_reserved(),
+                Some("then" | "else" | "elif" | "fi" | "do" | "done" | "esac" | "}")
+            ),
         }
     }
 
@@ -381,11 +405,22 @@ impl Parser {
                 Some('&') if self.peek_at(1) != Some('&') => keep = true,
                 _ => {}
             }
-            let text: Rc<str> = if keep { Rc::from(normalize_text(&self.s[text_start..text_end.max(text_start)])) } else { Rc::from("") };
+            let text: Rc<str> = if keep {
+                Rc::from(normalize_text(
+                    &self.s[text_start..text_end.max(text_start)],
+                ))
+            } else {
+                Rc::from("")
+            };
             match self.peek() {
                 Some(';') => {
                     if matches!(self.peek_at(1), Some(';') | Some('&')) {
-                        items.push(Item { and_or, bg, line, text });
+                        items.push(Item {
+                            and_or,
+                            bg,
+                            line,
+                            text,
+                        });
                         break;
                     }
                     self.next();
@@ -398,7 +433,12 @@ impl Parser {
                     bg = true;
                 }
                 Some('\n') => {
-                    items.push(Item { and_or, bg, line, text });
+                    items.push(Item {
+                        and_or,
+                        bg,
+                        line,
+                        text,
+                    });
                     if top {
                         break;
                     }
@@ -407,19 +447,34 @@ impl Parser {
                     continue;
                 }
                 None => {
-                    items.push(Item { and_or, bg, line, text });
+                    items.push(Item {
+                        and_or,
+                        bg,
+                        line,
+                        text,
+                    });
                     break;
                 }
                 Some(_) => {
                     // `)` or a closing reserved word ends the list; anything else is an error
                     if self.peek() == Some(')') || self.at_list_end() {
-                        items.push(Item { and_or, bg, line, text });
+                        items.push(Item {
+                            and_or,
+                            bg,
+                            line,
+                            text,
+                        });
                         break;
                     }
                     return Err(self.unexpected());
                 }
             }
-            items.push(Item { and_or, bg, line, text });
+            items.push(Item {
+                and_or,
+                bg,
+                line,
+                text,
+            });
         }
         Ok(List { items })
     }
@@ -481,10 +536,21 @@ impl Parser {
         }
         let mut cmds = Vec::new();
         let mut err_pipe = Vec::new();
-        if time.is_some() && (self.peek().is_none() || self.peek() == Some('\n') || self.peek() == Some(';')) {
+        if time.is_some()
+            && (self.peek().is_none() || self.peek() == Some('\n') || self.peek() == Some(';'))
+        {
             // a bare `time`
-            let cmd = Command { kind: Kind::Simple(Simple::default()), redirs: Vec::new(), line: self.line };
-            return Ok(Pipeline { cmds: vec![Rc::new(cmd)], err_pipe, negate, time });
+            let cmd = Command {
+                kind: Kind::Simple(Simple::default()),
+                redirs: Vec::new(),
+                line: self.line,
+            };
+            return Ok(Pipeline {
+                cmds: vec![Rc::new(cmd)],
+                err_pipe,
+                negate,
+                time,
+            });
         }
         cmds.push(Rc::new(self.parse_command()?));
         loop {
@@ -502,7 +568,12 @@ impl Parser {
                 break;
             }
         }
-        Ok(Pipeline { cmds, err_pipe, negate, time })
+        Ok(Pipeline {
+            cmds,
+            err_pipe,
+            negate,
+            time,
+        })
     }
 
     // ----- aliases -------------------------------------------------------------------------
@@ -537,7 +608,9 @@ impl Parser {
         if name.is_empty() || self.alias_active.iter().any(|(n, _)| *n == name) {
             return false;
         }
-        let Some(value) = self.aliases.get(&name).cloned() else { return false };
+        let Some(value) = self.aliases.get(&name).cloned() else {
+            return false;
+        };
         let value_chars: Vec<char> = value.chars().collect();
         let delta = value_chars.len() as isize - (i - start) as isize;
         self.s.splice(start..i, value_chars.iter().copied());
@@ -546,7 +619,11 @@ impl Parser {
         }
         let end = start + value_chars.len();
         self.alias_active.push((name, end));
-        self.alias_blank_end = if value_chars.last().is_some_and(|c| is_blank(*c)) { Some(end) } else { None };
+        self.alias_blank_end = if value_chars.last().is_some_and(|c| is_blank(*c)) {
+            Some(end)
+        } else {
+            None
+        };
         true
     }
 
@@ -573,7 +650,11 @@ impl Parser {
                 let body = self.parse_list(false)?;
                 self.skip_newlines();
                 if !self.eat(')') {
-                    return Err(if self.peek().is_none() { self.unexpected_eof() } else { self.unexpected() });
+                    return Err(if self.peek().is_none() {
+                        self.unexpected_eof()
+                    } else {
+                        self.unexpected()
+                    });
                 }
                 Kind::Subshell(body)
             }
@@ -670,7 +751,7 @@ impl Parser {
     }
 
     fn parse_while(&mut self, until: bool) -> PResult<Kind> {
-                for _ in 0..5 {
+        for _ in 0..5 {
             self.next();
         }
         let cond = self.parse_list(false)?;
@@ -739,7 +820,19 @@ impl Parser {
             return Err(self.unexpected());
         }
         self.expect_reserved("done")?;
-        Ok(if select { Kind::Select { var: name, words, body } } else { Kind::For { var: name, words, body } })
+        Ok(if select {
+            Kind::Select {
+                var: name,
+                words,
+                body,
+            }
+        } else {
+            Kind::For {
+                var: name,
+                words,
+                body,
+            }
+        })
     }
 
     fn parse_arith_for(&mut self) -> PResult<Kind> {
@@ -771,7 +864,10 @@ impl Parser {
             }
         }
         if parts.len() != 3 {
-            return Err(self.error("syntax error: arithmetic expression required".to_string(), false));
+            return Err(self.error(
+                "syntax error: arithmetic expression required".to_string(),
+                false,
+            ));
         }
         self.skip_blank();
         if self.peek() == Some(';') {
@@ -781,7 +877,12 @@ impl Parser {
         let body = self.parse_list(false)?;
         self.expect_reserved("done")?;
         let w = |p: &mut Parser, t: &str| p.text_word(t);
-        Ok(Kind::ArithFor { init: w(self, &parts[0]), cond: w(self, &parts[1]), step: w(self, &parts[2]), body })
+        Ok(Kind::ArithFor {
+            init: w(self, &parts[0]),
+            cond: w(self, &parts[1]),
+            step: w(self, &parts[2]),
+            body,
+        })
     }
 
     fn parse_case(&mut self) -> PResult<Kind> {
@@ -840,10 +941,18 @@ impl Parser {
                 // the last arm may omit its terminator before `esac`
                 self.skip_newlines();
                 if self.peek_reserved() == Some("esac") {
-                    arms.push(CaseArm { pats, body, end: CaseEnd::Break });
+                    arms.push(CaseArm {
+                        pats,
+                        body,
+                        end: CaseEnd::Break,
+                    });
                     continue;
                 }
-                return Err(if self.peek().is_none() { self.unexpected_eof() } else { self.unexpected() });
+                return Err(if self.peek().is_none() {
+                    self.unexpected_eof()
+                } else {
+                    self.unexpected()
+                });
             };
             arms.push(CaseArm { pats, body, end });
         }
@@ -910,10 +1019,25 @@ impl Parser {
         }
         self.skip_newlines();
         let body = self.parse_command()?;
-        if !matches!(body.kind, Kind::Group(_) | Kind::Subshell(_) | Kind::If { .. } | Kind::While { .. } | Kind::For { .. } | Kind::ArithFor { .. } | Kind::Case { .. } | Kind::Select { .. } | Kind::Cond(_) | Kind::Arith(_)) {
+        if !matches!(
+            body.kind,
+            Kind::Group(_)
+                | Kind::Subshell(_)
+                | Kind::If { .. }
+                | Kind::While { .. }
+                | Kind::For { .. }
+                | Kind::ArithFor { .. }
+                | Kind::Case { .. }
+                | Kind::Select { .. }
+                | Kind::Cond(_)
+                | Kind::Arith(_)
+        ) {
             return Err(self.unexpected());
         }
-        Ok(Kind::Function { name, body: Rc::new(body) })
+        Ok(Kind::Function {
+            name,
+            body: Rc::new(body),
+        })
     }
 
     fn try_function_def(&mut self) -> PResult<Option<Kind>> {
@@ -943,10 +1067,28 @@ impl Parser {
         }
         self.skip_newlines();
         let body = self.parse_command()?;
-        if !matches!(body.kind, Kind::Group(_) | Kind::Subshell(_) | Kind::If { .. } | Kind::While { .. } | Kind::For { .. } | Kind::ArithFor { .. } | Kind::Case { .. } | Kind::Select { .. } | Kind::Cond(_) | Kind::Arith(_)) {
-            return Err(self.error("syntax error near unexpected token `newline'".to_string(), false));
+        if !matches!(
+            body.kind,
+            Kind::Group(_)
+                | Kind::Subshell(_)
+                | Kind::If { .. }
+                | Kind::While { .. }
+                | Kind::For { .. }
+                | Kind::ArithFor { .. }
+                | Kind::Case { .. }
+                | Kind::Select { .. }
+                | Kind::Cond(_)
+                | Kind::Arith(_)
+        ) {
+            return Err(self.error(
+                "syntax error near unexpected token `newline'".to_string(),
+                false,
+            ));
         }
-        Ok(Some(Kind::Function { name, body: Rc::new(body) }))
+        Ok(Some(Kind::Function {
+            name,
+            body: Rc::new(body),
+        }))
     }
 
     fn unexpected_after_open(&mut self) -> ParseError {
@@ -973,13 +1115,19 @@ impl Parser {
             self.next();
         }
         self.skip_blank();
-        if is_name(&w) && !RESERVED.contains(&w.as_str()) && (self.peek() == Some('{') || self.peek() == Some('(')) {
+        if is_name(&w)
+            && !RESERVED.contains(&w.as_str())
+            && (self.peek() == Some('{') || self.peek() == Some('('))
+        {
             name = Some(w);
         } else {
             self.reset(m);
         }
         let body = self.parse_command()?;
-        Ok(Kind::Coproc { name, body: Rc::new(body) })
+        Ok(Kind::Coproc {
+            name,
+            body: Rc::new(body),
+        })
     }
 
     // ----- simple commands -----------------------------------------------------------------
@@ -1030,7 +1178,9 @@ impl Parser {
                     continue;
                 }
             }
-            let Some(word) = self.read_word()? else { return Err(self.unexpected()) };
+            let Some(word) = self.read_word()? else {
+                return Err(self.unexpected());
+            };
             if simple.args.is_empty() {
                 if let Some(t) = word.as_literal() {
                     if matches!(t, "declare" | "typeset" | "local" | "export" | "readonly") {
@@ -1039,8 +1189,11 @@ impl Parser {
                 }
             } else if simple.args.len() == 1 && !simple.decl {
                 // `command declare ...` and `builtin declare ...`
-                if let (Some(Arg::Word(first)), Some(t)) = (simple.args.first(), word.as_literal()) {
-                    if matches!(first.as_literal(), Some("command" | "builtin")) && matches!(t, "declare" | "typeset" | "local" | "export" | "readonly") {
+                if let (Some(Arg::Word(first)), Some(t)) = (simple.args.first(), word.as_literal())
+                {
+                    if matches!(first.as_literal(), Some("command" | "builtin"))
+                        && matches!(t, "declare" | "typeset" | "local" | "export" | "readonly")
+                    {
                         simple.decl = true;
                     }
                 }
@@ -1050,7 +1203,11 @@ impl Parser {
         if simple.args.is_empty() && simple.assigns.is_empty() && redirs.is_empty() {
             return Err(self.unexpected());
         }
-        Ok(Command { kind: Kind::Simple(simple), redirs, line })
+        Ok(Command {
+            kind: Kind::Simple(simple),
+            redirs,
+            line,
+        })
     }
 
     fn try_assignment(&mut self) -> PResult<Option<Assign>> {
@@ -1092,10 +1249,20 @@ impl Parser {
         if self.peek() == Some('(') && sub.is_none() {
             self.next();
             let elems = self.parse_array_literal()?;
-            return Ok(Some(Assign { name, sub, append, value: AssignVal::Array(elems) }));
+            return Ok(Some(Assign {
+                name,
+                sub,
+                append,
+                value: AssignVal::Array(elems),
+            }));
         }
         let segs = self.read_segs(words::Ctx::word(true, true))?;
-        Ok(Some(Assign { name, sub, append, value: AssignVal::Scalar(Word { segs }) }))
+        Ok(Some(Assign {
+            name,
+            sub,
+            append,
+            value: AssignVal::Scalar(Word { segs }),
+        }))
     }
 
     /// The text between `[` and the matching `]` (the cursor is on `[`).
@@ -1162,7 +1329,9 @@ impl Parser {
             if self.peek() == Some('[') {
                 let m = self.mark();
                 if let Some(t) = self.read_subscript_text() {
-                    if self.peek() == Some('=') || (self.peek() == Some('+') && self.peek_at(1) == Some('=')) {
+                    if self.peek() == Some('=')
+                        || (self.peek() == Some('+') && self.peek_at(1) == Some('='))
+                    {
                         if self.eat('+') {
                             append = true;
                         }
@@ -1179,7 +1348,11 @@ impl Parser {
             if segs.is_empty() && key.is_none() {
                 return Err(self.unexpected());
             }
-            elems.push(ArrayElem { key, val: Word { segs }, append });
+            elems.push(ArrayElem {
+                key,
+                val: Word { segs },
+                append,
+            });
         }
         Ok(elems)
     }
@@ -1202,7 +1375,12 @@ impl Parser {
                     break;
                 }
             }
-            if !name.is_empty() && is_name(&name) && self.peek_at(i) == Some('}') && matches!(self.peek_at(i + 1), Some('<') | Some('>')) && !(self.peek_at(i + 2) == Some('(')) {
+            if !name.is_empty()
+                && is_name(&name)
+                && self.peek_at(i) == Some('}')
+                && matches!(self.peek_at(i + 1), Some('<') | Some('>'))
+                && !(self.peek_at(i + 2) == Some('('))
+            {
                 for _ in 0..=i {
                     self.next();
                 }
@@ -1219,7 +1397,8 @@ impl Parser {
                     break;
                 }
             }
-            if matches!(self.peek_at(i), Some('<') | Some('>')) && self.peek_at(i + 1) != Some('(') {
+            if matches!(self.peek_at(i), Some('<') | Some('>')) && self.peek_at(i + 1) != Some('(')
+            {
                 for _ in 0..i {
                     self.next();
                 }
@@ -1230,7 +1409,10 @@ impl Parser {
             self.reset(m);
             return Ok(None);
         };
-        let is_redir = matches!(op, "<" | ">" | ">>" | ">|" | "<>" | "<&" | ">&" | "&>" | "&>>" | "<<" | "<<-" | "<<<");
+        let is_redir = matches!(
+            op,
+            "<" | ">" | ">>" | ">|" | "<>" | "<&" | ">&" | "&>" | "&>>" | "<<" | "<<-" | "<<<"
+        );
         if !is_redir || (matches!(op, "<" | ">") && self.peek_at(1) == Some('(')) {
             self.reset(m);
             return Ok(None);
@@ -1269,12 +1451,23 @@ impl Parser {
     }
 
     fn parse_heredoc_operator(&mut self, fd: RFd, strip: bool, line: u32) -> PResult<Redir> {
-        let Some(word) = self.read_word()? else { return Err(self.unexpected()) };
+        let Some(word) = self.read_word()? else {
+            return Err(self.unexpected());
+        };
         let quoted = word.segs.iter().any(|s| !matches!(s, Seg::Lit(_)));
         let delim = word_text_for_delimiter(&word);
-        let doc = Rc::new(RefCell::new(Heredoc { delim, quoted, strip, body: Word::default() }));
+        let doc = Rc::new(RefCell::new(Heredoc {
+            delim,
+            quoted,
+            strip,
+            body: Word::default(),
+        }));
         self.heredocs.push(PendingHere { doc: doc.clone() });
-        Ok(Redir { fd, kind: RKind::Here(doc), line })
+        Ok(Redir {
+            fd,
+            kind: RKind::Here(doc),
+            line,
+        })
     }
 
     /// Reads the bodies of the here-documents announced on the line that just ended.
@@ -1301,7 +1494,11 @@ impl Parser {
                     self.next();
                 }
                 let had_nl = self.eat('\n');
-                let cmp: &str = if strip { line.trim_start_matches('\t') } else { &line };
+                let cmp: &str = if strip {
+                    line.trim_start_matches('\t')
+                } else {
+                    &line
+                };
                 if cmp == delim {
                     found = true;
                     break;
@@ -1316,10 +1513,19 @@ impl Parser {
                 }
             }
             if !found {
-                self.warnings.push(format!("warning: here-document at line {} delimited by end-of-file (wanted `{}')", start_line, delim));
+                self.warnings.push(format!(
+                    "warning: here-document at line {} delimited by end-of-file (wanted `{}')",
+                    start_line, delim
+                ));
             }
             let word = if quoted {
-                Word { segs: if body.is_empty() { Vec::new() } else { vec![Seg::Quoted(body)] } }
+                Word {
+                    segs: if body.is_empty() {
+                        Vec::new()
+                    } else {
+                        vec![Seg::Quoted(body)]
+                    },
+                }
             } else {
                 self.heredoc_word(&body)
             };
@@ -1397,7 +1603,12 @@ mod tests {
     use super::*;
 
     fn opts() -> Options {
-        Options { extglob: true, expand_aliases: false, posix: false, keep_text: false }
+        Options {
+            extglob: true,
+            expand_aliases: false,
+            posix: false,
+            keep_text: false,
+        }
     }
 
     fn units(text: &str) -> Result<usize, ParseError> {
@@ -1418,10 +1629,16 @@ mod tests {
 
     #[test]
     fn compounds() {
-        assert_eq!(units("if a; then b; elif c; then d; else e; fi").unwrap(), 1);
+        assert_eq!(
+            units("if a; then b; elif c; then d; else e; fi").unwrap(),
+            1
+        );
         assert_eq!(units("for i in 1 2 3; do echo $i; done").unwrap(), 1);
         assert_eq!(units("while true; do break; done").unwrap(), 1);
-        assert_eq!(units("case x in a|b) echo 1;; *) echo 2;; esac").unwrap(), 1);
+        assert_eq!(
+            units("case x in a|b) echo 1;; *) echo 2;; esac").unwrap(),
+            1
+        );
         assert_eq!(units("f() { echo hi; }\nf").unwrap(), 2);
         assert_eq!(units("[[ -n $x && $y == z* ]]").unwrap(), 1);
         assert_eq!(units("(( x = 1 + 2 ))").unwrap(), 1);
@@ -1448,7 +1665,10 @@ mod tests {
 
     #[test]
     fn expansions_parse() {
-        assert_eq!(units("echo ${x:-a b} $(echo hi) $((1+2)) `date` \"$@\" '$x' $'a\\n'").unwrap(), 1);
+        assert_eq!(
+            units("echo ${x:-a b} $(echo hi) $((1+2)) `date` \"$@\" '$x' $'a\\n'").unwrap(),
+            1
+        );
         assert_eq!(units("a=(1 2 [5]=x) b+=c arr[2]=3 cmd").unwrap(), 1);
     }
 }

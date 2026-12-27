@@ -100,7 +100,9 @@ pub fn path_to_string(p: &Path) -> String {
 /// Number of bytes `s` occupies on the wire.
 pub fn byte_len(s: &str) -> usize {
     if s.as_bytes().contains(&0xEF) {
-        s.chars().map(|c| if is_raw(c) { 1 } else { c.len_utf8() }).sum()
+        s.chars()
+            .map(|c| if is_raw(c) { 1 } else { c.len_utf8() })
+            .sum()
     } else {
         s.len()
     }

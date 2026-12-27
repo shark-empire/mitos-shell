@@ -14,7 +14,12 @@ pub enum Partial {
 
 impl Shell {
     pub fn parser_options(&self) -> crate::parser::Options {
-        crate::parser::Options { extglob: self.shopts.extglob, expand_aliases: self.shopts.expand_aliases, posix: self.opts.posix, keep_text: true }
+        crate::parser::Options {
+            extglob: self.shopts.extglob,
+            expand_aliases: self.shopts.expand_aliases,
+            posix: self.opts.posix,
+            keep_text: true,
+        }
     }
 
     /// Parses and runs `text` one command line at a time.
@@ -72,7 +77,14 @@ impl Shell {
 
     /// Parses and runs as much of `text` as forms complete commands. With `stream`, a command
     /// that is merely unfinished is handed back as `Partial::More` instead of being an error.
-    pub fn run_chunk(&mut self, text: &str, name: &str, first_line: u32, kind: SrcKind, stream: bool) -> R<Partial> {
+    pub fn run_chunk(
+        &mut self,
+        text: &str,
+        name: &str,
+        first_line: u32,
+        kind: SrcKind,
+        stream: bool,
+    ) -> R<Partial> {
         let saved_lineno = self.lineno;
         let mut parser = Parser::new(text, first_line, self.parser_options());
         let mut status = self.status;
@@ -110,7 +122,10 @@ impl Shell {
                 Err(e) => {
                     if stream && e.incomplete {
                         self.lineno = saved_lineno;
-                        return Ok(Partial::More { rest: parser.source_slice(start, usize::MAX), line: line_before });
+                        return Ok(Partial::More {
+                            rest: parser.source_slice(start, usize::MAX),
+                            line: line_before,
+                        });
                     }
                     self.report_syntax_error(&e, name, kind, text);
                     self.status = 2;
@@ -141,7 +156,9 @@ impl Shell {
 
     pub fn report_syntax_error(&mut self, e: &ParseError, name: &str, kind: SrcKind, text: &str) {
         let prefix = match kind {
-            SrcKind::CommandString => format!("{}: -c: line {}: ", basename_keep(&self.arg0), e.line),
+            SrcKind::CommandString => {
+                format!("{}: -c: line {}: ", basename_keep(&self.arg0), e.line)
+            }
             SrcKind::Eval => {
                 if self.mode.interactive && self.source_depth == 0 && self.func_depth() == 0 {
                     format!("{}: eval: line {}: ", basename_keep(&self.arg0), e.line)
@@ -202,7 +219,13 @@ impl Shell {
             Some(a) => Some(std::mem::replace(&mut self.args, a)),
             None => None,
         };
-        self.frames.push(Frame { name: "source".to_string(), kind: FrameKind::Source, call_line: self.lineno, caller_file: self.current_file().to_string(), saved_args: None });
+        self.frames.push(Frame {
+            name: "source".to_string(),
+            kind: FrameKind::Source,
+            call_line: self.lineno,
+            caller_file: self.current_file().to_string(),
+            saved_args: None,
+        });
         self.src_stack.push(path.to_string());
         self.source_depth += 1;
         let saved_loop = self.loop_depth;

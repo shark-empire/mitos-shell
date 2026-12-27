@@ -24,7 +24,12 @@ struct Input {
 impl Input {
     fn new(fd: sys::Fd) -> Input {
         let seekable = sys::seek(fd, 0, 1).is_ok();
-        Input { fd, seekable, buf: Vec::new(), pos: 0 }
+        Input {
+            fd,
+            seekable,
+            buf: Vec::new(),
+            pos: 0,
+        }
     }
 
     /// The next byte; `Ok(None)` at the end of the input.
@@ -52,11 +57,13 @@ impl Input {
                 match sys::wait_readable(&[self.fd], ms, None) {
                     Ok(0) => continue,
                     Ok(_) => {}
-                    Err(e) if e.raw_os_error() == Some(sys::EINTR) => return Err(Stop::Interrupted),
+                    Err(e) if e.raw_os_error() == Some(sys::EINTR) => {
+                        return Err(Stop::Interrupted)
+                    }
                     Err(e) => return Err(Stop::Failed(e)),
                 }
-            }   
-                let want = if self.seekable { 256 } else { 1 };
+            }
+            let want = if self.seekable { 256 } else { 1 };
             self.buf.resize(want, 0);
             match sys::read_(self.fd, &mut self.buf) {
                 Ok(0) => {
@@ -136,7 +143,9 @@ impl Drop for TtyGuard {
 /// The first caught signal that interrupted a wait (child-status and window-size changes do not
 /// count: the wait just goes on).
 fn pending_signal() -> Option<i32> {
-    (1..sys::NSIG).filter(|&s| s != sys::SIGCHLD && s != sys::SIGWINCH).find(|&s| crate::shell::traps::is_pending(s))
+    (1..sys::NSIG)
+        .filter(|&s| s != sys::SIGCHLD && s != sys::SIGWINCH)
+        .find(|&s| crate::shell::traps::is_pending(s))
 }
 
 /// Characters (with their "was escaped" flag) from bytes (with theirs).
@@ -166,7 +175,13 @@ fn decode_units(data: &[(u8, bool)]) -> Vec<(char, bool)> {
                 }
             }
         }
-        out.push((crate::bytes::decode(&[b]).chars().next().unwrap_or('\u{fffd}'), q));
+        out.push((
+            crate::bytes::decode(&[b])
+                .chars()
+                .next()
+                .unwrap_or('\u{fffd}'),
+            q,
+        ));
         i += 1;
     }
     out
@@ -179,7 +194,10 @@ fn units_text(units: &[(char, bool)]) -> String {
 /// Splits a line into fields the way `read` does. With `count` names the last one gets what is
 /// left of the line (minus trailing IFS white space); `usize::MAX` means "all the words" (`-a`).
 fn split_words(units: &[(char, bool)], ifs: &str, count: usize) -> Vec<String> {
-    let white: Vec<char> = ifs.chars().filter(|c| matches!(c, ' ' | '\t' | '\n')).collect();
+    let white: Vec<char> = ifs
+        .chars()
+        .filter(|c| matches!(c, ' ' | '\t' | '\n'))
+        .collect();
     let is_sep = |u: &(char, bool)| !u.1 && ifs.contains(u.0);
     let is_white = |u: &(char, bool)| !u.1 && white.contains(&u.0);
     let n = units.len();
@@ -237,7 +255,10 @@ fn parse_timeout(s: &str) -> Option<Duration> {
         Some(i) => (&t[..i], &t[i + 1..]),
         None => (t, ""),
     };
-    if (int.is_empty() && frac.is_empty()) || !int.bytes().all(|b| b.is_ascii_digit()) || !frac.bytes().all(|b| b.is_ascii_digit()) {
+    if (int.is_empty() && frac.is_empty())
+        || !int.bytes().all(|b| b.is_ascii_digit())
+        || !frac.bytes().all(|b| b.is_ascii_digit())
+    {
         return None;
     }
     let secs: u64 = if int.is_empty() { 0 } else { int.parse().ok()? };
@@ -260,13 +281,19 @@ impl Shell {
             Some(s) => match s.trim().parse::<i32>() {
                 Ok(n) if n >= 0 => n,
                 _ => {
-                    self.builtin_msg(cmd, &format!("{}: invalid file descriptor specification", s));
+                    self.builtin_msg(
+                        cmd,
+                        &format!("{}: invalid file descriptor specification", s),
+                    );
                     return Err(1);
                 }
             },
         };
         if !sys::fd_is_open(fd) {
-            self.builtin_msg(cmd, &format!("{}: invalid file descriptor: Bad file descriptor", fd));
+            self.builtin_msg(
+                cmd,
+                &format!("{}: invalid file descriptor: Bad file descriptor", fd),
+            );
             return Err(1);
         }
         Ok(fd)
@@ -338,7 +365,11 @@ impl Shell {
         if timeout == Some(Duration::ZERO) {
             // only asks whether input is waiting
             let ready = sys::wait_readable(&[fd], 0, None);
-            return Ok(if matches!(ready, Ok(b) if b != 0) { 0 } else { 1 });
+            return Ok(if matches!(ready, Ok(b) if b != 0) {
+                0
+            } else {
+                1
+            });
         }
         if let Some(prompt) = p.arg('p') {
             if sys::isatty_(fd) {
@@ -383,7 +414,10 @@ impl Shell {
                             }
                         }
                         Err(Stop::Failed(e)) => {
-                            self.builtin_msg("read", &format!("read error: {}: {}", fd, sys::io_message(&e)));
+                            self.builtin_msg(
+                                "read",
+                                &format!("read error: {}: {}", fd, sys::io_message(&e)),
+                            );
                             status = 1;
                             break;
                         }
@@ -512,7 +546,10 @@ impl Shell {
             Err(rc) => return Ok(rc),
         };
         let operands = &args[p.idx..];
-        let name = operands.first().cloned().unwrap_or_else(|| "MAPFILE".to_string());
+        let name = operands
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "MAPFILE".to_string());
         if !crate::parser::is_name(&name) {
             self.builtin_msg(cmd, &format!("`{}': not a valid identifier", name));
             return Ok(1);
@@ -611,16 +648,25 @@ mod tests {
 
     #[test]
     fn splitting_whitespace() {
-        assert_eq!(split_words(&units("  a  b   c  "), " \t\n", 2), vec!["a", "b   c"]);
+        assert_eq!(
+            split_words(&units("  a  b   c  "), " \t\n", 2),
+            vec!["a", "b   c"]
+        );
         assert_eq!(split_words(&units("a"), " \t\n", 3), vec!["a", "", ""]);
         assert_eq!(split_words(&units(" x y "), " \t\n", 1), vec!["x y"]);
-        assert_eq!(split_words(&units(" x  y "), " \t\n", usize::MAX), vec!["x", "y"]);
+        assert_eq!(
+            split_words(&units(" x  y "), " \t\n", usize::MAX),
+            vec!["x", "y"]
+        );
     }
 
     #[test]
     fn splitting_other_separators() {
         assert_eq!(split_words(&units("a:b:c"), ":", 2), vec!["a", "b:c"]);
-        assert_eq!(split_words(&units("a::c"), ":", usize::MAX), vec!["a", "", "c"]);
+        assert_eq!(
+            split_words(&units("a::c"), ":", usize::MAX),
+            vec!["a", "", "c"]
+        );
         assert_eq!(split_words(&units(":x"), ":", 2), vec!["", "x"]);
         assert_eq!(split_words(&units("a:b:"), ":", usize::MAX), vec!["a", "b"]);
         assert_eq!(split_words(&units("a b"), "", 2), vec!["a b", ""]);
@@ -645,7 +691,11 @@ mod tests {
 
     #[test]
     fn utf8_units() {
-        let data: Vec<(u8, bool)> = "é\u{e9}".bytes().map(|b| (b, false)).chain(std::iter::once((0xffu8, false))).collect();
+        let data: Vec<(u8, bool)> = "é\u{e9}"
+            .bytes()
+            .map(|b| (b, false))
+            .chain(std::iter::once((0xffu8, false)))
+            .collect();
         let u = decode_units(&data);
         assert_eq!(u.len(), 3);
         assert_eq!(u[0].0, 'é');

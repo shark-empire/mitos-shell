@@ -2,7 +2,9 @@
 
 use super::*;
 use crate::parser::ast::{Anchor, POp, Param, Subscript};
-use crate::shell::vars::{Key, Value, ARRAY, ASSOC, CAPITAL, EXPORT, INTEGER, LOWER, NAMEREF, READONLY, TRACE, UPPER};
+use crate::shell::vars::{
+    Key, Value, ARRAY, ASSOC, CAPITAL, EXPORT, INTEGER, LOWER, NAMEREF, READONLY, TRACE, UPPER,
+};
 
 pub(super) enum PVal {
     Unset,
@@ -22,9 +24,22 @@ impl Shell {
             return Err(Ctl::Abort);
         }
         if let POp::Prefix { star } = &p.op {
-            let mut names: Vec<String> = self.vars.visible().iter().filter(|(k, v)| k.starts_with(p.name.as_str()) && v.is_set()).map(|(k, _)| k.to_string()).collect();
+            let mut names: Vec<String> = self
+                .vars
+                .visible()
+                .iter()
+                .filter(|(k, v)| k.starts_with(p.name.as_str()) && v.is_set())
+                .map(|(k, _)| k.to_string())
+                .collect();
             names.sort();
-            self.emit(PVal::List { items: names, star: *star }, quoted, fb);
+            self.emit(
+                PVal::List {
+                    items: names,
+                    star: *star,
+                },
+                quoted,
+                fb,
+            );
             return Ok(());
         }
         if p.length {
@@ -41,11 +56,17 @@ impl Shell {
                 }
                 self.emit(val, quoted, fb);
             }
-            POp::Default { colon, word } | POp::Assign { colon, word } | POp::Alt { colon, word } | POp::Error { colon, word } => {
+            POp::Default { colon, word }
+            | POp::Assign { colon, word }
+            | POp::Alt { colon, word }
+            | POp::Error { colon, word } => {
                 let null = match &val {
                     PVal::Unset => true,
                     PVal::Str(s) => *colon && s.is_empty(),
-                    PVal::List { items, .. } => items.is_empty() || (*colon && items.iter().all(|s| s.is_empty()) && items.len() == 1),
+                    PVal::List { items, .. } => {
+                        items.is_empty()
+                            || (*colon && items.iter().all(|s| s.is_empty()) && items.len() == 1)
+                    }
                 };
                 match &p.op {
                     POp::Default { .. } => {
@@ -80,15 +101,29 @@ impl Shell {
                     }
                     _ => {
                         if null {
-                            let msg = if word.is_empty() { None } else { Some(self.expand_str(word)?) };
+                            let msg = if word.is_empty() {
+                                None
+                            } else {
+                                Some(self.expand_str(word)?)
+                            };
                             let text = match msg {
                                 Some(m) if !m.is_empty() => m,
-                                _ => if is_unset { "parameter not set".to_string() } else { "parameter null or not set".to_string() },
+                                _ => {
+                                    if is_unset {
+                                        "parameter not set".to_string()
+                                    } else {
+                                        "parameter null or not set".to_string()
+                                    }
+                                }
                             };
                             let shown = self.param_display_name(p);
                             self.msg(&format!("{}: {}", shown, text));
                             self.status = 1;
-                            return Err(if self.mode.interactive { Ctl::Abort } else { Ctl::Exit(1) });
+                            return Err(if self.mode.interactive {
+                                Ctl::Abort
+                            } else {
+                                Ctl::Exit(1)
+                            });
                         }
                         self.emit(val, quoted, fb);
                     }
@@ -99,7 +134,11 @@ impl Shell {
                     return self.unbound(p);
                 }
                 let pstr = self.expand_pattern(pat, quoted)?;
-                let pattern = glob::Pattern::new(&pstr, self.shopts.extglob, self.shopts.nocasematch && false);
+                let pattern = glob::Pattern::new(
+                    &pstr,
+                    self.shopts.extglob,
+                    self.shopts.nocasematch && false,
+                );
                 let (suffix, long) = (*suffix, *long);
                 let f = |s: &str| -> String {
                     let t: Vec<char> = s.chars().collect();
@@ -117,7 +156,12 @@ impl Shell {
                 };
                 self.emit(map_val(val, f), quoted, fb);
             }
-            POp::Replace { all, anchor, pat, rep } => {
+            POp::Replace {
+                all,
+                anchor,
+                pat,
+                rep,
+            } => {
                 if is_unset && self.opts.nounset {
                     return self.unbound(p);
                 }
@@ -129,7 +173,8 @@ impl Shell {
                 let pattern = glob::Pattern::new(&pstr, self.shopts.extglob, false);
                 let amp = self.shopts.patsub_replacement;
                 let (all, anchor) = (*all, anchor.clone());
-                let f = |s: &str| -> String { replace_in(s, &pattern, &rep_pieces, all, &anchor, amp) };
+                let f =
+                    |s: &str| -> String { replace_in(s, &pattern, &rep_pieces, all, &anchor, amp) };
                 self.emit(map_val(val, f), quoted, fb);
             }
             POp::Case { upper, all, pat } => {
@@ -137,7 +182,11 @@ impl Shell {
                     return self.unbound(p);
                 }
                 let pstr = match pat {
-                    Some(w) => Some(glob::Pattern::new(&self.expand_pattern(w, quoted)?, self.shopts.extglob, false)),
+                    Some(w) => Some(glob::Pattern::new(
+                        &self.expand_pattern(w, quoted)?,
+                        self.shopts.extglob,
+                        false,
+                    )),
                     None => None,
                 };
                 let (upper, all) = (*upper, *all);
@@ -178,7 +227,11 @@ impl Shell {
         let name = self.param_display_name(p);
         self.msg(&format!("{}: unbound variable", name));
         self.status = 1;
-        Err(if self.mode.interactive { Ctl::Abort } else { Ctl::Exit(1) })
+        Err(if self.mode.interactive {
+            Ctl::Abort
+        } else {
+            Ctl::Exit(1)
+        })
     }
 
     fn param_display_name(&mut self, p: &Param) -> String {
@@ -219,7 +272,13 @@ impl Shell {
     }
 
     fn param_length(&mut self, p: &Param) -> R<usize> {
-        let val = self.param_value(&Param { length: false, op: POp::None, name: p.name.clone(), sub: p.sub.clone(), indirect: p.indirect })?;
+        let val = self.param_value(&Param {
+            length: false,
+            op: POp::None,
+            name: p.name.clone(),
+            sub: p.sub.clone(),
+            indirect: p.indirect,
+        })?;
         match (&p.name[..], &p.sub) {
             ("@" | "*", _) => return Ok(self.args.len()),
             (_, Some(Subscript::All | Subscript::Star)) => {
@@ -253,7 +312,10 @@ impl Shell {
         if p.indirect {
             if let Some(sub @ (Subscript::All | Subscript::Star)) = &p.sub {
                 let keys = self.array_keys(name);
-                return Ok(PVal::List { items: keys, star: matches!(sub, Subscript::Star) });
+                return Ok(PVal::List {
+                    items: keys,
+                    star: matches!(sub, Subscript::Star),
+                });
             }
             // nameref: `${!ref}` is the name it refers to
             if p.sub.is_none() && self.vars.get(name).is_some_and(|v| v.attrs & NAMEREF != 0) {
@@ -287,7 +349,10 @@ impl Shell {
         match self.value_of(name) {
             Some(v) => match &*v {
                 Value::Arr(m) => m.keys().map(|k| k.to_string()).collect(),
-                Value::Assoc(m) => crate::shell::vars::assoc_order(m).into_iter().map(|(k, _)| k.clone()).collect(),
+                Value::Assoc(m) => crate::shell::vars::assoc_order(m)
+                    .into_iter()
+                    .map(|(k, _)| k.clone())
+                    .collect(),
                 Value::Str(_) => vec!["0".to_string()],
                 Value::Unset => Vec::new(),
             },
@@ -316,13 +381,29 @@ impl Shell {
 
     fn param_value_direct(&mut self, name: &str, sub: &Option<Subscript>) -> R<PVal> {
         match name {
-            "@" => return Ok(PVal::List { items: self.args.clone(), star: false }),
-            "*" => return Ok(PVal::List { items: self.args.clone(), star: true }),
+            "@" => {
+                return Ok(PVal::List {
+                    items: self.args.clone(),
+                    star: false,
+                })
+            }
+            "*" => {
+                return Ok(PVal::List {
+                    items: self.args.clone(),
+                    star: true,
+                })
+            }
             "#" => return Ok(PVal::Str(self.args.len().to_string())),
             "?" => return Ok(PVal::Str(self.status.to_string())),
             "-" => return Ok(PVal::Str(self.flags_string())),
             "$" => return Ok(PVal::Str(self.shell_pid.to_string())),
-            "!" => return Ok(if self.last_bg > 0 { PVal::Str(self.last_bg.to_string()) } else { PVal::Unset }),
+            "!" => {
+                return Ok(if self.last_bg > 0 {
+                    PVal::Str(self.last_bg.to_string())
+                } else {
+                    PVal::Unset
+                })
+            }
             "0" => return Ok(PVal::Str(self.arg0.clone())),
             "_" => return Ok(PVal::Str(self.last_arg.clone())),
             _ => {}
@@ -345,9 +426,21 @@ impl Shell {
                 Ok(match self.value_of(name) {
                     None => PVal::Unset,
                     Some(v) => match &*v {
-                        Value::Str(s) => PVal::List { items: vec![s.clone()], star },
-                        Value::Arr(m) => PVal::List { items: m.values().cloned().collect(), star },
-                        Value::Assoc(m) => PVal::List { items: crate::shell::vars::assoc_order(m).into_iter().map(|(_, v)| v.clone()).collect(), star },
+                        Value::Str(s) => PVal::List {
+                            items: vec![s.clone()],
+                            star,
+                        },
+                        Value::Arr(m) => PVal::List {
+                            items: m.values().cloned().collect(),
+                            star,
+                        },
+                        Value::Assoc(m) => PVal::List {
+                            items: crate::shell::vars::assoc_order(m)
+                                .into_iter()
+                                .map(|(_, v)| v.clone())
+                                .collect(),
+                            star,
+                        },
                         Value::Unset => PVal::Unset,
                     },
                 })
@@ -384,7 +477,11 @@ impl Shell {
             PVal::Str(s) => fb.push(&s, if quoted { K::Quoted } else { K::Exp }),
             PVal::List { items, star } => {
                 if fb.string_mode {
-                    let sep = if star { self.ifs_first() } else { " ".to_string() };
+                    let sep = if star {
+                        self.ifs_first()
+                    } else {
+                        " ".to_string()
+                    };
                     let joined = items.join(&sep);
                     fb.push(&joined, if quoted { K::Quoted } else { K::Exp });
                 } else if quoted && star {
@@ -427,7 +524,9 @@ impl Shell {
                     }
                     Some(l) => (start + l).min(n),
                 };
-                Ok(PVal::Str(chars[start as usize..end as usize].iter().collect()))
+                Ok(PVal::Str(
+                    chars[start as usize..end as usize].iter().collect(),
+                ))
             }
             PVal::List { items, star } => {
                 let is_pos = matches!(p.name.as_str(), "@" | "*") && p.sub.is_none();
@@ -447,18 +546,31 @@ impl Shell {
                             Some(l) if l < 0 => n + l,
                             Some(l) => (start + l).min(n),
                         };
-                        if end < start { Vec::new() } else { full[start as usize..end as usize].to_vec() }
+                        if end < start {
+                            Vec::new()
+                        } else {
+                            full[start as usize..end as usize].to_vec()
+                        }
                     }
                 } else {
                     // arrays: elements whose index is at least the offset
                     let (name, _) = self.resolve_ref(&p.name);
                     let pairs: Vec<(i64, String)> = match self.value_of(&name).as_deref() {
                         Some(Value::Arr(m)) => m.iter().map(|(k, v)| (*k, v.clone())).collect(),
-                        _ => items.iter().cloned().enumerate().map(|(i, v)| (i as i64, v)).collect(),
+                        _ => items
+                            .iter()
+                            .cloned()
+                            .enumerate()
+                            .map(|(i, v)| (i as i64, v))
+                            .collect(),
                     };
                     let max = pairs.last().map(|(k, _)| *k + 1).unwrap_or(0);
                     let start = if off < 0 { max + off } else { off };
-                    let mut v: Vec<String> = pairs.into_iter().filter(|(k, _)| *k >= start).map(|(_, v)| v).collect();
+                    let mut v: Vec<String> = pairs
+                        .into_iter()
+                        .filter(|(k, _)| *k >= start)
+                        .map(|(_, v)| v)
+                        .collect();
                     match len {
                         None => {}
                         Some(l) if l < 0 => {
@@ -471,7 +583,10 @@ impl Shell {
                     v
                 };
                 let _ = is_arr;
-                Ok(PVal::List { items: selected, star })
+                Ok(PVal::List {
+                    items: selected,
+                    star,
+                })
             }
         }
     }
@@ -540,14 +655,24 @@ impl Shell {
                 for s in items {
                     out.push(self.expand_prompt(&s));
                 }
-                Ok(if out.len() == 1 { PVal::Str(out.remove(0)) } else { PVal::List { items: out, star: false } })
+                Ok(if out.len() == 1 {
+                    PVal::Str(out.remove(0))
+                } else {
+                    PVal::List {
+                        items: out,
+                        star: false,
+                    }
+                })
             }
             'a' => {
                 let a = attrs_of(self, &p.name);
                 Ok(match val {
                     PVal::Unset => PVal::Unset,
                     PVal::Str(_) => PVal::Str(a),
-                    PVal::List { items, star } => PVal::List { items: items.iter().map(|_| a.clone()).collect(), star },
+                    PVal::List { items, star } => PVal::List {
+                        items: items.iter().map(|_| a.clone()).collect(),
+                        star,
+                    },
                 })
             }
             'A' => {
@@ -579,7 +704,11 @@ impl Shell {
                         let mut items = Vec::new();
                         for (k, v) in crate::shell::vars::assoc_order(&m) {
                             if op == 'K' {
-                                items.push(format!("{} {}", crate::quote::single(k), crate::quote::double(v)));
+                                items.push(format!(
+                                    "{} {}",
+                                    crate::quote::single(k),
+                                    crate::quote::double(v)
+                                ));
                             } else {
                                 items.push(k.clone());
                                 items.push(v.clone());
@@ -603,11 +732,20 @@ fn map_val(val: PVal, f: impl Fn(&str) -> String) -> PVal {
     match val {
         PVal::Unset => PVal::Unset,
         PVal::Str(s) => PVal::Str(f(&s)),
-        PVal::List { items, star } => PVal::List { items: items.iter().map(|s| f(s)).collect(), star },
+        PVal::List { items, star } => PVal::List {
+            items: items.iter().map(|s| f(s)).collect(),
+            star,
+        },
     }
 }
 
-fn case_convert(s: &str, upper: bool, all: bool, pat: Option<&glob::Pattern>, toggle: bool) -> String {
+fn case_convert(
+    s: &str,
+    upper: bool,
+    all: bool,
+    pat: Option<&glob::Pattern>,
+    toggle: bool,
+) -> String {
     let mut out = String::with_capacity(s.len());
     let mut first = true;
     for c in s.chars() {
@@ -654,7 +792,14 @@ fn build_replacement(pieces: &[(String, K)], matched: &str, amp: bool) -> String
     out
 }
 
-fn replace_in(s: &str, pat: &glob::Pattern, rep: &[(String, K)], all: bool, anchor: &Anchor, amp: bool) -> String {
+fn replace_in(
+    s: &str,
+    pat: &glob::Pattern,
+    rep: &[(String, K)],
+    all: bool,
+    anchor: &Anchor,
+    amp: bool,
+) -> String {
     let t: Vec<char> = s.chars().collect();
     match anchor {
         Anchor::Start => {

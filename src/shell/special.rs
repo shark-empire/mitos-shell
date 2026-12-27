@@ -30,13 +30,23 @@ impl Shell {
     }
 
     pub fn shellopts(&self) -> String {
-        let mut v: Vec<&str> = Opts::NAMES.iter().copied().filter(|n| self.opts.get(n) == Some(true)).collect();
+        let mut v: Vec<&str> = Opts::NAMES
+            .iter()
+            .copied()
+            .filter(|n| self.opts.get(n) == Some(true))
+            .collect();
         v.sort();
         v.join(":")
     }
 
     pub fn bashopts(&self) -> String {
-        let mut v: Vec<&str> = options::ShOpts::NAMES.iter().copied().filter(|n| self.shopts.get(n) == Some(true) && !matches!(*n, "highlight" | "autosuggest")).collect();
+        let mut v: Vec<&str> = options::ShOpts::NAMES
+            .iter()
+            .copied()
+            .filter(|n| {
+                self.shopts.get(n) == Some(true) && !matches!(*n, "highlight" | "autosuggest")
+            })
+            .collect();
         v.sort();
         v.join(":")
     }
@@ -45,7 +55,11 @@ impl Shell {
     pub fn flags_string(&self) -> String {
         let mut s = String::new();
         for c in "abefhikmnptuvx".chars() {
-            let on = if c == 'i' { self.mode.interactive } else { self.opts.letter(c) == Some(true) };
+            let on = if c == 'i' {
+                self.mode.interactive
+            } else {
+                self.opts.letter(c) == Some(true)
+            };
             if on {
                 s.push(c);
             }
@@ -90,7 +104,9 @@ impl Shell {
             "BASH_COMMAND" => self.cmd_text.clone(),
             "EPOCHSECONDS" => sys::now_secs().to_string(),
             "EPOCHREALTIME" => {
-                let d = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+                let d = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default();
                 format!("{}.{:06}", d.as_secs(), d.subsec_micros())
             }
             "SHELLOPTS" => self.shellopts(),
@@ -111,13 +127,24 @@ impl Shell {
                 let mut m = BTreeMap::new();
                 let mut i = 0;
                 for f in self.frames.iter().rev() {
-                    m.insert(i, if f.kind == FrameKind::Source { "source".to_string() } else { f.name.clone() });
+                    m.insert(
+                        i,
+                        if f.kind == FrameKind::Source {
+                            "source".to_string()
+                        } else {
+                            f.name.clone()
+                        },
+                    );
                     i += 1;
                 }
                 if i > 0 && self.src_stack.len() > 1 {
                     m.insert(i, "main".to_string());
                 }
-                if m.is_empty() { None } else { Some(m) }
+                if m.is_empty() {
+                    None
+                } else {
+                    Some(m)
+                }
             }
             "BASH_SOURCE" => {
                 let mut m = BTreeMap::new();
@@ -141,11 +168,20 @@ impl Shell {
                 if !self.frames.is_empty() {
                     m.insert(self.frames.len() as i64, "0".to_string());
                 }
-                if m.is_empty() { None } else { Some(m) }
+                if m.is_empty() {
+                    None
+                } else {
+                    Some(m)
+                }
             }
             "GROUPS" => {
                 let g = sys::groups();
-                Some(g.iter().enumerate().map(|(i, x)| (i as i64, x.to_string())).collect())
+                Some(
+                    g.iter()
+                        .enumerate()
+                        .map(|(i, x)| (i as i64, x.to_string()))
+                        .collect(),
+                )
             }
             "DIRSTACK" => {
                 let mut m = BTreeMap::new();

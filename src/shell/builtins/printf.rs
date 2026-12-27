@@ -41,10 +41,19 @@ fn scan_int(s: &[u8]) -> (bool, u128, bool, usize) {
     }
     let mut base = 10u32;
     let digit_start;
-    if i + 1 < s.len() && s[i] == b'0' && (s[i + 1] == b'x' || s[i + 1] == b'X') && s.get(i + 2).is_some_and(|c| (*c as char).is_ascii_hexdigit()) {
+    if i + 1 < s.len()
+        && s[i] == b'0'
+        && (s[i + 1] == b'x' || s[i + 1] == b'X')
+        && s.get(i + 2)
+            .is_some_and(|c| (*c as char).is_ascii_hexdigit())
+    {
         base = 16;
         digit_start = i + 2;
-    } else if i + 1 < s.len() && s[i] == b'0' && (s[i + 1] == b'b' || s[i + 1] == b'B') && s.get(i + 2).is_some_and(|c| *c == b'0' || *c == b'1') {
+    } else if i + 1 < s.len()
+        && s[i] == b'0'
+        && (s[i + 1] == b'b' || s[i + 1] == b'B')
+        && s.get(i + 2).is_some_and(|c| *c == b'0' || *c == b'1')
+    {
         base = 2;
         digit_start = i + 2;
     } else if i < s.len() && s[i] == b'0' {
@@ -136,10 +145,9 @@ fn fmt_integer(neg: bool, digits: String, conv: char, spec: &Spec, is_zero: bool
         match conv {
             'x' if !is_zero => prefix.push_str("0x"),
             'X' if !is_zero => prefix.push_str("0X"),
-            'o'
-                if !digits.starts_with('0') => {
-                    digits.insert(0, '0');
-                }
+            'o' if !digits.starts_with('0') => {
+                digits.insert(0, '0');
+            }
             _ => {}
         }
     }
@@ -205,7 +213,11 @@ fn hex_float(v: &Ld, prec: Option<usize>, upper: bool, alt: bool) -> String {
             // round the 60 fraction bits to p hex digits (ties to even)
             let drop = 60 - 4 * p as u32;
             let kept = if p == 0 { 0 } else { frac_bits >> drop };
-            let rem_mask = if drop >= 64 { u64::MAX } else { (1u64 << drop) - 1 };
+            let rem_mask = if drop >= 64 {
+                u64::MAX
+            } else {
+                (1u64 << drop) - 1
+            };
             let rem = frac_bits & rem_mask;
             let half = 1u64 << (drop - 1);
             let mut kept = kept;
@@ -214,7 +226,11 @@ fn hex_float(v: &Ld, prec: Option<usize>, upper: bool, alt: bool) -> String {
                 kept += 1;
                 if p == 0 || kept >> (4 * p as u32) != 0 {
                     // carry into the leading digit
-                    kept &= if p == 0 { 0 } else { (1u64 << (4 * p as u32)) - 1 };
+                    kept &= if p == 0 {
+                        0
+                    } else {
+                        (1u64 << (4 * p as u32)) - 1
+                    };
                     lead += 1;
                     if lead >= 16 {
                         lead = 1;
@@ -222,7 +238,11 @@ fn hex_float(v: &Ld, prec: Option<usize>, upper: bool, alt: bool) -> String {
                     }
                 }
             }
-            digits = if p == 0 { String::new() } else { format!("{:0width$x}", kept, width = p) };
+            digits = if p == 0 {
+                String::new()
+            } else {
+                format!("{:0width$x}", kept, width = p)
+            };
         }
         Some(p) => {
             digits = format!("{:015x}", frac_bits);
@@ -231,7 +251,9 @@ fn hex_float(v: &Ld, prec: Option<usize>, upper: bool, alt: bool) -> String {
             }
         }
         None => {
-            digits = format!("{:015x}", frac_bits).trim_end_matches('0').to_string();
+            digits = format!("{:015x}", frac_bits)
+                .trim_end_matches('0')
+                .to_string();
         }
     }
     let mut s = format!("0x{:x}", lead);
@@ -259,7 +281,11 @@ fn fmt_float(v: &Ld, conv: char, spec: &Spec) -> Vec<u8> {
             zero_ok = false;
             let t = if v.kind == Kind::Inf { "inf" } else { "nan" };
             body.push_str(sign_prefix(neg, spec));
-            body.push_str(&if upper { t.to_uppercase() } else { t.to_string() });
+            body.push_str(&if upper {
+                t.to_uppercase()
+            } else {
+                t.to_string()
+            });
         }
         _ => {
             body.push_str(sign_prefix(neg, spec));
@@ -312,7 +338,11 @@ fn fmt_float(v: &Ld, conv: char, spec: &Spec) -> Vec<u8> {
             body.push_str(&text);
         }
     }
-    let zero_at = if conv.eq_ignore_ascii_case(&'a') && v.kind != Kind::Inf && v.kind != Kind::Nan { sign_prefix(neg, spec).len() + 2 } else { sign_prefix(neg, spec).len() };
+    let zero_at = if conv.eq_ignore_ascii_case(&'a') && v.kind != Kind::Inf && v.kind != Kind::Nan {
+        sign_prefix(neg, spec).len() + 2
+    } else {
+        sign_prefix(neg, spec).len()
+    };
     let mut out = Vec::new();
     pad_field(&mut out, body.as_bytes(), spec, zero_ok, zero_at);
     out
@@ -331,9 +361,17 @@ struct Esc {
 /// ends the output.
 fn escape(sh: &mut Shell, s: &[u8], in_b: bool) -> Esc {
     let Some(&c) = s.first() else {
-        return Esc { bytes: vec![b'\\'], used: 0, stop: false };
+        return Esc {
+            bytes: vec![b'\\'],
+            used: 0,
+            stop: false,
+        };
     };
-    let one = |b: u8| Esc { bytes: vec![b], used: 1, stop: false };
+    let one = |b: u8| Esc {
+        bytes: vec![b],
+        used: 1,
+        stop: false,
+    };
     match c {
         b'\\' => one(b'\\'),
         b'a' => one(7),
@@ -344,7 +382,11 @@ fn escape(sh: &mut Shell, s: &[u8], in_b: bool) -> Esc {
         b'r' => one(b'\r'),
         b't' => one(b'\t'),
         b'v' => one(11),
-        b'c' if in_b => Esc { bytes: Vec::new(), used: 1, stop: true },
+        b'c' if in_b => Esc {
+            bytes: Vec::new(),
+            used: 1,
+            stop: true,
+        },
         b'0'..=b'7' => {
             let mut v = (c - b'0') as u32;
             let mut i = 1;
@@ -355,7 +397,11 @@ fn escape(sh: &mut Shell, s: &[u8], in_b: bool) -> Esc {
                 i += 1;
                 n += 1;
             }
-            Esc { bytes: vec![(v & 0xff) as u8], used: i, stop: false }
+            Esc {
+                bytes: vec![(v & 0xff) as u8],
+                used: i,
+                stop: false,
+            }
         }
         b'x' => {
             let mut v = 0u32;
@@ -366,39 +412,72 @@ fn escape(sh: &mut Shell, s: &[u8], in_b: bool) -> Esc {
             }
             if i == 1 {
                 sh.builtin_msg("printf", "missing hex digit for \\x");
-                return Esc { bytes: vec![b'\\'], used: 0, stop: false };
+                return Esc {
+                    bytes: vec![b'\\'],
+                    used: 0,
+                    stop: false,
+                };
             }
-            Esc { bytes: vec![(v & 0xff) as u8], used: i, stop: false }
+            Esc {
+                bytes: vec![(v & 0xff) as u8],
+                used: i,
+                stop: false,
+            }
         }
         b'u' | b'U' => {
             let max = if c == b'u' { 4 } else { 8 };
             let mut v = 0u32;
             let mut i = 1;
             while i < s.len() && i <= max && (s[i] as char).is_ascii_hexdigit() {
-                v = v.wrapping_mul(16).wrapping_add((s[i] as char).to_digit(16).unwrap());
+                v = v
+                    .wrapping_mul(16)
+                    .wrapping_add((s[i] as char).to_digit(16).unwrap());
                 i += 1;
             }
             if i == 1 {
-                sh.builtin_msg("printf", &format!("missing unicode digit for \\{}", c as char));
-                return Esc { bytes: vec![b'\\'], used: 0, stop: false };
+                sh.builtin_msg(
+                    "printf",
+                    &format!("missing unicode digit for \\{}", c as char),
+                );
+                return Esc {
+                    bytes: vec![b'\\'],
+                    used: 0,
+                    stop: false,
+                };
             }
             if v <= 0x7f {
-                return Esc { bytes: vec![v as u8], used: i, stop: false };
+                return Esc {
+                    bytes: vec![v as u8],
+                    used: i,
+                    stop: false,
+                };
             }
             match char::from_u32(v) {
                 Some(ch) if sys::utf8_locale() => {
                     let mut buf = [0u8; 4];
-                    Esc { bytes: ch.encode_utf8(&mut buf).as_bytes().to_vec(), used: i, stop: false }
+                    Esc {
+                        bytes: ch.encode_utf8(&mut buf).as_bytes().to_vec(),
+                        used: i,
+                        stop: false,
+                    }
                 }
                 _ => {
                     // no way to write it in this locale: keep the text
                     let mut t = vec![b'\\', c];
                     t.extend_from_slice(&s[1..i]);
-                    Esc { bytes: t, used: i, stop: false }
+                    Esc {
+                        bytes: t,
+                        used: i,
+                        stop: false,
+                    }
                 }
             }
         }
-        _ => Esc { bytes: vec![b'\\'], used: 0, stop: false },
+        _ => Esc {
+            bytes: vec![b'\\'],
+            used: 0,
+            stop: false,
+        },
     }
 }
 
@@ -553,7 +632,9 @@ impl<'a> Run<'a> {
     }
 
     fn get_float(&mut self) -> Ld {
-        let Some(arg) = self.take_arg() else { return Ld::zero(false) };
+        let Some(arg) = self.take_arg() else {
+            return Ld::zero(false);
+        };
         if arg.is_empty() {
             return Ld::zero(false);
         }
@@ -642,7 +723,10 @@ impl<'a> Run<'a> {
                 i += 1;
             } else {
                 while i < fmt.len() && fmt[i].is_ascii_digit() {
-                    spec.width = spec.width.saturating_mul(10).saturating_add((fmt[i] - b'0') as usize);
+                    spec.width = spec
+                        .width
+                        .saturating_mul(10)
+                        .saturating_add((fmt[i] - b'0') as usize);
                     i += 1;
                 }
             }
@@ -655,7 +739,9 @@ impl<'a> Run<'a> {
                 } else {
                     let mut p = 0usize;
                     while i < fmt.len() && fmt[i].is_ascii_digit() {
-                        p = p.saturating_mul(10).saturating_add((fmt[i] - b'0') as usize);
+                        p = p
+                            .saturating_mul(10)
+                            .saturating_add((fmt[i] - b'0') as usize);
                         i += 1;
                     }
                     spec.prec = Some(p);
@@ -752,7 +838,10 @@ impl<'a> Run<'a> {
                     }
                     if j >= fmt.len() || fmt.get(j + 1) != Some(&b'T') {
                         let ch = fmt.get(j + 1).map(|&b| b as char).unwrap_or('\0');
-                        self.sh.builtin_msg("printf", &format!("warning: `{}': invalid time format specification", ch));
+                        self.sh.builtin_msg(
+                            "printf",
+                            &format!("warning: `{}': invalid time format specification", ch),
+                        );
                         // the `%` is printed and scanning goes on right after it
                         self.out.push(b'%');
                         i = start + 1;
@@ -778,7 +867,11 @@ impl<'a> Run<'a> {
                     self.field(&t, &spec, true);
                 }
                 other => {
-                    let ch = if other < 0x80 { (other as char).to_string() } else { crate::bytes::decode(&[other]) };
+                    let ch = if other < 0x80 {
+                        (other as char).to_string()
+                    } else {
+                        crate::bytes::decode(&[other])
+                    };
                     self.complain(&format!("`{}': invalid format character", ch));
                     self.status = 1;
                     self.stopped = true;
@@ -822,7 +915,14 @@ impl Shell {
         }
         let fmt = crate::bytes::encode(&rest[0]);
         let operands = &rest[1..];
-        let mut run = Run { sh: self, args: operands, next: 0, out: Vec::new(), status: 0, stopped: false };
+        let mut run = Run {
+            sh: self,
+            args: operands,
+            next: 0,
+            out: Vec::new(),
+            status: 0,
+            stopped: false,
+        };
         loop {
             let before = run.next;
             run.pass(&fmt);
@@ -841,7 +941,7 @@ impl Shell {
                     Some(s) => {
                         let k = self.subscript_key(&base, &s)?;
                         Some(k)
-                    },
+                    }
                     None => None,
                 };
                 match self.assign_var(&base, key, value, false) {
@@ -858,7 +958,10 @@ impl Shell {
                     Ok(()) => Ok(status),
                     Err(e) => {
                         if e.raw_os_error() != Some(sys::EPIPE) {
-                            self.builtin_msg("printf", &format!("write error: {}", sys::io_message(&e)));
+                            self.builtin_msg(
+                                "printf",
+                                &format!("write error: {}", sys::io_message(&e)),
+                            );
                         }
                         Ok(1)
                     }

@@ -9,7 +9,11 @@ pub struct Fnv(u64);
 
 impl Hasher for Fnv {
     fn write(&mut self, bytes: &[u8]) {
-        let mut h = if self.0 == 0 { 0xcbf2_9ce4_8422_2325 } else { self.0 };
+        let mut h = if self.0 == 0 {
+            0xcbf2_9ce4_8422_2325
+        } else {
+            self.0
+        };
         for &b in bytes {
             h ^= b as u64;
             h = h.wrapping_mul(0x0100_0000_01b3);
@@ -55,7 +59,10 @@ impl Var {
         Var { value, attrs }
     }
     pub fn str(s: &str) -> Var {
-        Var { value: Value::Str(s.to_string()), attrs: 0 }
+        Var {
+            value: Value::Str(s.to_string()),
+            attrs: 0,
+        }
     }
     pub fn is_set(&self) -> bool {
         !matches!(self.value, Value::Unset)
@@ -106,7 +113,9 @@ pub struct Vars {
 
 impl Vars {
     pub fn new() -> Vars {
-        Vars { scopes: vec![Scope::default()] }
+        Vars {
+            scopes: vec![Scope::default()],
+        }
     }
 
     pub fn depth(&self) -> usize {
@@ -114,7 +123,10 @@ impl Vars {
     }
 
     pub fn push_scope(&mut self, func: bool) {
-        self.scopes.push(Scope { map: FastMap::default(), func });
+        self.scopes.push(Scope {
+            map: FastMap::default(),
+            func,
+        });
     }
 
     /// Drops the innermost scope.
@@ -149,7 +161,11 @@ impl Vars {
 
     /// The variable declared in the innermost function scope, if any.
     pub fn get_local(&self, name: &str) -> Option<&Var> {
-        self.scopes.iter().rev().find(|s| s.func).and_then(|s| s.map.get(name))
+        self.scopes
+            .iter()
+            .rev()
+            .find(|s| s.func)
+            .and_then(|s| s.map.get(name))
     }
 
     pub fn get_global(&self, name: &str) -> Option<&Var> {
@@ -200,8 +216,18 @@ impl Vars {
         for i in (0..n).rev() {
             if self.scopes[i].map.contains_key(name) {
                 if self.scopes[i].func {
-                    let attrs = self.scopes[i].map.get(name).map(|v| v.attrs & !(EXPORT)).unwrap_or(0);
-                    self.scopes[i].map.insert(name.to_string(), Var { value: Value::Unset, attrs: attrs | LOCAL });
+                    let attrs = self.scopes[i]
+                        .map
+                        .get(name)
+                        .map(|v| v.attrs & !(EXPORT))
+                        .unwrap_or(0);
+                    self.scopes[i].map.insert(
+                        name.to_string(),
+                        Var {
+                            value: Value::Unset,
+                            attrs: attrs | LOCAL,
+                        },
+                    );
                 } else {
                     self.scopes[i].map.remove(name);
                 }
@@ -237,7 +263,12 @@ impl Vars {
 
     /// Variables declared (not just visible) in the innermost scope.
     pub fn local_names(&self) -> Vec<String> {
-        self.scopes.iter().rev().find(|s| s.func).map(|s| s.map.keys().cloned().collect()).unwrap_or_default()
+        self.scopes
+            .iter()
+            .rev()
+            .find(|s| s.func)
+            .map(|s| s.map.keys().cloned().collect())
+            .unwrap_or_default()
     }
 }
 
@@ -261,7 +292,8 @@ fn assoc_bucket(key: &str) -> u32 {
 /// Associative array entries in the order bash enumerates them (hash-bucket order), so that
 /// listings and `${m[@]}` expansions match scripts written against bash.
 pub fn assoc_order(m: &BTreeMap<String, String>) -> Vec<(&String, &String)> {
-    let mut v: Vec<(u32, &String, &String)> = m.iter().map(|(k, x)| (assoc_bucket(k), k, x)).collect();
+    let mut v: Vec<(u32, &String, &String)> =
+        m.iter().map(|(k, x)| (assoc_bucket(k), k, x)).collect();
     // within one bucket bash lists the newest entry first; insertion order is not kept here
     v.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(a.1)));
     v.into_iter().map(|(_, k, x)| (k, x)).collect()

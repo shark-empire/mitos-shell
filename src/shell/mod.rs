@@ -224,7 +224,10 @@ impl Shell {
             start_instant: std::time::Instant::now(),
             rng: (now as u64) ^ ((pid as u64) << 16) ^ 0x9E37_79B9_7F4A_7C15,
             srandom: (now as u64).wrapping_mul(0x2545_F491_4F6C_DD1D) ^ pid as u64,
-            term: TermState { tty: -1, ..Default::default() },
+            term: TermState {
+                tty: -1,
+                ..Default::default()
+            },
             disabled_builtins: HashSet::new(),
             last_arg: String::new(),
             cmd_text: String::new(),
@@ -263,15 +266,27 @@ impl Shell {
         self.vars.set_global("OPTIND", Var::str("1"));
         self.vars.set_global("PS2", Var::str("> "));
         self.vars.set_global("PS4", Var::str("+ "));
-        self.vars.set_global("PPID", Var::new(Value::Str(sys::getppid_().to_string()), READONLY));
-        self.vars.set_global("UID", Var::new(Value::Str(sys::getuid_().to_string()), READONLY));
-        self.vars.set_global("EUID", Var::new(Value::Str(sys::geteuid_().to_string()), READONLY));
+        self.vars.set_global(
+            "PPID",
+            Var::new(Value::Str(sys::getppid_().to_string()), READONLY),
+        );
+        self.vars.set_global(
+            "UID",
+            Var::new(Value::Str(sys::getuid_().to_string()), READONLY),
+        );
+        self.vars.set_global(
+            "EUID",
+            Var::new(Value::Str(sys::geteuid_().to_string()), READONLY),
+        );
     }
 
     // ----- identity ------------------------------------------------------------------------
 
     pub fn func_depth(&self) -> usize {
-        self.frames.iter().filter(|f| f.kind == FrameKind::Func).count()
+        self.frames
+            .iter()
+            .filter(|f| f.kind == FrameKind::Func)
+            .count()
     }
 
     pub fn current_file(&self) -> &str {
@@ -302,7 +317,7 @@ impl Shell {
         let _ = sys::write_all(2, &bytes::encode(s));
     }
 
-        /// The `name: line N: ` prefix of error messages.
+    /// The `name: line N: ` prefix of error messages.
     pub fn prefix(&self) -> String {
         if self.mode.interactive
             && ((self.src_stack.len() <= 1 && self.eval_depth == 0)

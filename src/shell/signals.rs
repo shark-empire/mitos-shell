@@ -53,7 +53,11 @@ pub fn name(sig: i32) -> String {
 /// A signal given by number or by name (with or without `SIG`, any case).
 pub fn number(s: &str) -> Option<i32> {
     if let Ok(n) = s.parse::<i32>() {
-        return if (0..=MAX).contains(&n) { Some(n) } else { None };
+        return if (0..=MAX).contains(&n) {
+            Some(n)
+        } else {
+            None
+        };
     }
     let up = s.to_ascii_uppercase();
     let t = up.strip_prefix("SIG").unwrap_or(&up);
@@ -73,10 +77,18 @@ pub fn number(s: &str) -> Option<i32> {
         return Some(64);
     }
     if let Some(r) = t.strip_prefix("RTMIN+") {
-        return r.parse::<i32>().ok().filter(|n| (1..=15).contains(n)).map(|n| 34 + n);
+        return r
+            .parse::<i32>()
+            .ok()
+            .filter(|n| (1..=15).contains(n))
+            .map(|n| 34 + n);
     }
     if let Some(r) = t.strip_prefix("RTMAX-") {
-        return r.parse::<i32>().ok().filter(|n| (1..=14).contains(n)).map(|n| 64 - n);
+        return r
+            .parse::<i32>()
+            .ok()
+            .filter(|n| (1..=14).contains(n))
+            .map(|n| 64 - n);
     }
     None
 }

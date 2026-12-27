@@ -9,11 +9,21 @@ pub struct HelpEntry {
 }
 
 const fn b(name: &'static str, summary: &'static str, detail: &'static str) -> HelpEntry {
-    HelpEntry { name, usage: "", summary, detail }
+    HelpEntry {
+        name,
+        usage: "",
+        summary,
+        detail,
+    }
 }
 
 const fn k(name: &'static str, usage: &'static str, summary: &'static str) -> HelpEntry {
-    HelpEntry { name, usage, summary, detail: "" }
+    HelpEntry {
+        name,
+        usage,
+        summary,
+        detail: "",
+    }
 }
 
 pub const HELP: &[HelpEntry] = &[

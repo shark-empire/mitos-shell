@@ -62,11 +62,22 @@ pub struct Traps {
 
 impl Traps {
     pub fn new() -> Traps {
-        Traps { sigs: vec![None; 65], exit: None, debug: None, err: None, ret: None, inherited_ignored: vec![false; 65] }
+        Traps {
+            sigs: vec![None; 65],
+            exit: None,
+            debug: None,
+            err: None,
+            ret: None,
+            inherited_ignored: vec![false; 65],
+        }
     }
 
     pub fn any_set(&self) -> bool {
-        self.exit.is_some() || self.debug.is_some() || self.err.is_some() || self.ret.is_some() || self.sigs.iter().any(|s| s.is_some())
+        self.exit.is_some()
+            || self.debug.is_some()
+            || self.err.is_some()
+            || self.ret.is_some()
+            || self.sigs.iter().any(|s| s.is_some())
     }
 }
 
@@ -96,8 +107,14 @@ impl Shell {
     pub fn restore_signal_default(&mut self, sig: i32) {
         if self.mode.interactive {
             match sig {
-                sys::SIGINT | sys::SIGHUP | sys::SIGTERM | sys::SIGCHLD | sys::SIGWINCH => catch(sig),
-                sys::SIGQUIT | sys::SIGTSTP | sys::SIGTTIN | sys::SIGTTOU if self.opts.monitor || sig == sys::SIGQUIT => ignore(sig),
+                sys::SIGINT | sys::SIGHUP | sys::SIGTERM | sys::SIGCHLD | sys::SIGWINCH => {
+                    catch(sig)
+                }
+                sys::SIGQUIT | sys::SIGTSTP | sys::SIGTTIN | sys::SIGTTOU
+                    if self.opts.monitor || sig == sys::SIGQUIT =>
+                {
+                    ignore(sig)
+                }
                 _ => default(sig),
             }
         } else if self.traps.inherited_ignored[sig as usize] {
@@ -132,7 +149,10 @@ impl Shell {
                 self.run_trap_command(&cmd, sig)?;
             } else if sig == sys::SIGINT && !self.mode.interactive {
                 // a non-interactive shell that caught SIGINT only to wait for a child
-            } else if (sig == sys::SIGHUP || sig == sys::SIGTERM) && self.mode.interactive && self.traps.sigs[sig as usize].is_none() {
+            } else if (sig == sys::SIGHUP || sig == sys::SIGTERM)
+                && self.mode.interactive
+                && self.traps.sigs[sig as usize].is_none()
+            {
                 self.hangup_jobs();
                 return Err(Ctl::Exit(128 + sig));
             }
@@ -181,7 +201,9 @@ impl Shell {
 
     /// Runs the DEBUG, ERR or RETURN trap if one is set (and not already running).
     pub fn run_pseudo_trap(&mut self, p: Pseudo) -> R<()> {
-        let Some(Action::Run(cmd)) = self.trap_for(p).cloned() else { return Ok(()) };
+        let Some(Action::Run(cmd)) = self.trap_for(p).cloned() else {
+            return Ok(());
+        };
         if self.in_pseudo_trap {
             return Ok(());
         }

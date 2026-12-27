@@ -70,7 +70,11 @@ fn find_git_dir(dir: &std::path::Path) -> Option<std::path::PathBuf> {
                 if let Ok(text) = std::fs::read_to_string(&dot) {
                     if let Some(rest) = text.trim().strip_prefix("gitdir:") {
                         let p = std::path::Path::new(rest.trim());
-                        return Some(if p.is_absolute() { p.to_path_buf() } else { cur.join(p) });
+                        return Some(if p.is_absolute() {
+                            p.to_path_buf()
+                        } else {
+                            cur.join(p)
+                        });
                     }
                 }
                 return None;
@@ -105,7 +109,16 @@ fn git_status_output(cwd: &std::path::Path, timeout_ms: u64) -> Option<String> {
     use std::process::{Command, Stdio};
     let mut child = Command::new("git")
         // never run a repository's own hooks or helpers just because the prompt looks at it
-        .args(["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "status", "--porcelain=v2", "--branch", "--no-optional-locks"])
+        .args([
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "status",
+            "--porcelain=v2",
+            "--branch",
+            "--no-optional-locks",
+        ])
         .current_dir(cwd)
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_TERMINAL_PROMPT", "0")
@@ -193,9 +206,14 @@ pub fn git_info(cwd: &str) -> Option<GitInfo> {
     let dir = crate::bytes::path(cwd);
     let git_dir = find_git_dir(&dir)?;
     let mut info = read_head(&git_dir)?;
-    let enabled = std::env::var("MITOS_GIT_STATUS").map(|v| v != "0").unwrap_or(true);
+    let enabled = std::env::var("MITOS_GIT_STATUS")
+        .map(|v| v != "0")
+        .unwrap_or(true);
     if enabled {
-        let timeout = std::env::var("MITOS_GIT_TIMEOUT_MS").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(400);
+        let timeout = std::env::var("MITOS_GIT_TIMEOUT_MS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(400);
         if let Some(out) = git_status_output(&dir, timeout) {
             let full = parse_porcelain_v2(&out);
             if !full.branch.is_empty() || full.detached {
@@ -322,16 +340,26 @@ impl Shell {
                             i += close + 2;
                         }
                     }
-                    let f = if fmt.is_empty() { "%X".to_string() } else { fmt };
+                    let f = if fmt.is_empty() {
+                        "%X".to_string()
+                    } else {
+                        fmt
+                    };
                     produced = Some(sys::format_time(&f, sys::now_secs(), false));
                 }
                 'h' | 'H' => {
                     let h = self.var_str_plain("HOSTNAME").unwrap_or_else(sys::hostname);
-                    produced = Some(if e == 'h' { h.split('.').next().unwrap_or("").to_string() } else { h });
+                    produced = Some(if e == 'h' {
+                        h.split('.').next().unwrap_or("").to_string()
+                    } else {
+                        h
+                    });
                 }
                 'j' => produced = Some(self.jobs.list.len().to_string()),
                 'l' => {
-                    let name = sys::ttyname_(0).or_else(|| sys::ttyname_(2)).unwrap_or_else(|| "tty".to_string());
+                    let name = sys::ttyname_(0)
+                        .or_else(|| sys::ttyname_(2))
+                        .unwrap_or_else(|| "tty".to_string());
                     produced = Some(basename(&name).to_string());
                 }
                 's' => produced = Some(self.shell_name.clone()),
@@ -340,20 +368,41 @@ impl Shell {
                 '@' => produced = Some(sys::format_time("%I:%M %p", sys::now_secs(), false)),
                 'A' => produced = Some(sys::format_time("%H:%M", sys::now_secs(), false)),
                 'u' => {
-                    let u = self.var_str_plain("USER").or_else(|| self.var_str_plain("LOGNAME")).or_else(|| sys::getpw_by_uid(sys::geteuid_()).map(|p| p.name)).unwrap_or_else(|| sys::geteuid_().to_string());
+                    let u = self
+                        .var_str_plain("USER")
+                        .or_else(|| self.var_str_plain("LOGNAME"))
+                        .or_else(|| sys::getpw_by_uid(sys::geteuid_()).map(|p| p.name))
+                        .unwrap_or_else(|| sys::geteuid_().to_string());
                     produced = Some(u);
                 }
-                'v' => produced = Some(super::startup::VERSION.rsplitn(2, '.').last().unwrap_or("").to_string()),
+                'v' => {
+                    produced = Some(
+                        super::startup::VERSION
+                            .rsplitn(2, '.')
+                            .last()
+                            .unwrap_or("")
+                            .to_string(),
+                    )
+                }
                 'V' => produced = Some(super::startup::VERSION.to_string()),
                 'w' | 'W' => {
-                    let pwd = self.var_str_plain("PWD").filter(|p| !p.is_empty()).unwrap_or_else(|| std::env::current_dir().map(|p| crate::bytes::path_to_string(&p)).unwrap_or_default());
+                    let pwd = self
+                        .var_str_plain("PWD")
+                        .filter(|p| !p.is_empty())
+                        .unwrap_or_else(|| {
+                            std::env::current_dir()
+                                .map(|p| crate::bytes::path_to_string(&p))
+                                .unwrap_or_default()
+                        });
                     let home = self.var_str_plain("HOME").unwrap_or_default();
                     let abbreviated = |p: &str| -> String {
                         if !home.is_empty() && home != "/" {
                             if p == home {
                                 return "~".to_string();
                             }
-                            if let Some(rest) = p.strip_prefix(&format!("{}/", home.trim_end_matches('/'))) {
+                            if let Some(rest) =
+                                p.strip_prefix(&format!("{}/", home.trim_end_matches('/')))
+                            {
                                 return format!("~/{}", rest);
                             }
                         }
@@ -361,19 +410,33 @@ impl Shell {
                     };
                     if e == 'w' {
                         let mut p = abbreviated(&pwd);
-                        let trim = self.var_str_plain("PROMPT_DIRTRIM").and_then(|v| v.trim().parse::<i64>().ok()).filter(|&n| n > 0).unwrap_or(0) as usize;
+                        let trim = self
+                            .var_str_plain("PROMPT_DIRTRIM")
+                            .and_then(|v| v.trim().parse::<i64>().ok())
+                            .filter(|&n| n > 0)
+                            .unwrap_or(0) as usize;
                         if trim > 0 {
                             p = dirtrim(&p, trim);
                         }
                         produced = Some(p);
                     } else {
                         let p = abbreviated(&pwd);
-                        produced = Some(if p == "/" || p == "~" { p } else { basename(&p).to_string() });
+                        produced = Some(if p == "/" || p == "~" {
+                            p
+                        } else {
+                            basename(&p).to_string()
+                        });
                     }
                 }
                 '!' => produced = Some((self.hist_cmd_number + 1).to_string()),
                 '#' => produced = Some((self.command_number + 1).to_string()),
-                '$' => produced = Some(if sys::geteuid_() == 0 { "#".to_string() } else { "$".to_string() }),
+                '$' => {
+                    produced = Some(if sys::geteuid_() == 0 {
+                        "#".to_string()
+                    } else {
+                        "$".to_string()
+                    })
+                }
                 'g' | 'G' => {
                     if git.is_none() {
                         let cwd = self.var_str_plain("PWD").unwrap_or_default();
@@ -384,7 +447,12 @@ impl Shell {
                             produced = Some(info.summary());
                         } else {
                             let mark = if info.dirty() { "*" } else { "" };
-                            produced = Some(format!(" ({}{}{})", if info.detached { "@" } else { "" }, info.branch, mark));
+                            produced = Some(format!(
+                                " ({}{}{})",
+                                if info.detached { "@" } else { "" },
+                                info.branch,
+                                mark
+                            ));
                         }
                     } else {
                         produced = Some(String::new());

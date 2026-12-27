@@ -8,7 +8,35 @@ use std::rc::Rc;
 // ----- words ---------------------------------------------------------------------------------
 
 fn needs_quote(c: char) -> bool {
-    matches!(c, ' ' | '\t' | '\n' | '|' | '&' | ';' | '(' | ')' | '<' | '>' | '\'' | '"' | '\\' | '$' | '`' | '*' | '?' | '[' | ']' | '#' | '~' | '=' | '%' | '{' | '}' | '!' | '^')
+    matches!(
+        c,
+        ' ' | '\t'
+            | '\n'
+            | '|'
+            | '&'
+            | ';'
+            | '('
+            | ')'
+            | '<'
+            | '>'
+            | '\''
+            | '"'
+            | '\\'
+            | '$'
+            | '`'
+            | '*'
+            | '?'
+            | '['
+            | ']'
+            | '#'
+            | '~'
+            | '='
+            | '%'
+            | '{'
+            | '}'
+            | '!'
+            | '^'
+    )
 }
 
 fn dq_escape(s: &str) -> String {
@@ -58,7 +86,9 @@ pub fn segs_text(segs: &[Seg], dq: bool) -> String {
             Seg::Tilde(t) => out.push_str(t),
             Seg::Param(p) => {
                 let followed = match next {
-                    Some(Seg::Lit(t)) | Some(Seg::Quoted(t)) => t.chars().next().is_some_and(is_name_char),
+                    Some(Seg::Lit(t)) | Some(Seg::Quoted(t)) => {
+                        t.chars().next().is_some_and(is_name_char)
+                    }
                     _ => false,
                 };
                 out.push_str(&param_text(p, followed));
@@ -84,7 +114,14 @@ pub fn segs_text(segs: &[Seg], dq: bool) -> String {
 }
 
 fn is_simple_name(n: &str) -> bool {
-    !n.is_empty() && (n.chars().all(|c| c.is_ascii_digit()) || matches!(n, "@" | "*" | "#" | "?" | "-" | "$" | "!" | "_") || (n.chars().next().is_some_and(|c| c == '_' || c.is_ascii_alphabetic()) && n.chars().all(is_name_char)))
+    !n.is_empty()
+        && (n.chars().all(|c| c.is_ascii_digit())
+            || matches!(n, "@" | "*" | "#" | "?" | "-" | "$" | "!" | "_")
+            || (n
+                .chars()
+                .next()
+                .is_some_and(|c| c == '_' || c.is_ascii_alphabetic())
+                && n.chars().all(is_name_char)))
 }
 
 pub fn param_text(p: &Param, followed_by_name: bool) -> String {
@@ -130,7 +167,12 @@ pub fn param_text(p: &Param, followed_by_name: bool) -> String {
             s.push_str(op);
             s.push_str(&word_text(pat));
         }
-        POp::Replace { all, anchor, pat, rep } => {
+        POp::Replace {
+            all,
+            anchor,
+            pat,
+            rep,
+        } => {
             s.push('/');
             if *all {
                 s.push('/');
@@ -228,7 +270,14 @@ struct Printer {
 
 impl Printer {
     fn new() -> Printer {
-        Printer { out: String::new(), indentation: 0, skip_indent: 0, in_func: 0, heredocs: Vec::new(), heredoc_broke_line: false }
+        Printer {
+            out: String::new(),
+            indentation: 0,
+            skip_indent: 0,
+            in_func: 0,
+            heredocs: Vec::new(),
+            heredoc_broke_line: false,
+        }
     }
 
     fn indent(&mut self, n: usize) {
@@ -442,8 +491,18 @@ impl Printer {
                 self.newline("done");
                 self.redirs(&c.redirs);
             }
-            Kind::ArithFor { init, cond, step, body } => {
-                self.out.push_str(&format!("for (({}; {}; {}))", word_text(init).trim(), word_text(cond).trim(), word_text(step).trim()));
+            Kind::ArithFor {
+                init,
+                cond,
+                step,
+                body,
+            } => {
+                self.out.push_str(&format!(
+                    "for (({}; {}; {}))",
+                    word_text(init).trim(),
+                    word_text(cond).trim(),
+                    word_text(step).trim()
+                ));
                 self.newline("do\n");
                 self.indentation += INDENT;
                 self.list(body);
@@ -488,7 +547,8 @@ impl Printer {
                 self.redirs(&c.redirs);
             }
             Kind::Coproc { name, body } => {
-                self.out.push_str(&format!("coproc {} ", name.as_deref().unwrap_or("COPROC")));
+                self.out
+                    .push_str(&format!("coproc {} ", name.as_deref().unwrap_or("COPROC")));
                 self.skip_indent += 1;
                 self.command(body);
                 self.redirs(&c.redirs);
@@ -585,7 +645,7 @@ impl Printer {
         }
     }
 
-     fn fd_prefix(&self, r: &Redir, default: i32) -> String {
+    fn fd_prefix(&self, r: &Redir, default: i32) -> String {
         match &r.fd {
             RFd::Default => String::new(),
             RFd::Num(n) => {
@@ -609,23 +669,54 @@ impl Printer {
 
     fn redir(&mut self, r: &Redir) {
         match &r.kind {
-            RKind::In(w) => self.out.push_str(&format!("{}< {}", self.fd_prefix(r, 0), word_text(w))),
-            RKind::Out(w) => self.out.push_str(&format!("{}> {}", self.fd_prefix(r, 1), word_text(w))),
-            RKind::Append(w) => self.out.push_str(&format!("{}>> {}", self.fd_prefix(r, 1), word_text(w))),
-            RKind::Clobber(w) => self.out.push_str(&format!("{}>| {}", self.fd_prefix(r, 1), word_text(w))),
-            RKind::InOut(w) => self.out.push_str(&format!("{}<> {}", self.fd_prefix(r, 0), word_text(w))),
-            RKind::DupIn(w) => self.out.push_str(&format!("{}<&{}", self.fd_always(r, 0), word_text(w))),
-            RKind::DupOut(w) => self.out.push_str(&format!("{}>&{}", self.fd_always(r, 1), word_text(w))),
+            RKind::In(w) => {
+                self.out
+                    .push_str(&format!("{}< {}", self.fd_prefix(r, 0), word_text(w)))
+            }
+            RKind::Out(w) => {
+                self.out
+                    .push_str(&format!("{}> {}", self.fd_prefix(r, 1), word_text(w)))
+            }
+            RKind::Append(w) => {
+                self.out
+                    .push_str(&format!("{}>> {}", self.fd_prefix(r, 1), word_text(w)))
+            }
+            RKind::Clobber(w) => {
+                self.out
+                    .push_str(&format!("{}>| {}", self.fd_prefix(r, 1), word_text(w)))
+            }
+            RKind::InOut(w) => {
+                self.out
+                    .push_str(&format!("{}<> {}", self.fd_prefix(r, 0), word_text(w)))
+            }
+            RKind::DupIn(w) => {
+                self.out
+                    .push_str(&format!("{}<&{}", self.fd_always(r, 0), word_text(w)))
+            }
+            RKind::DupOut(w) => {
+                self.out
+                    .push_str(&format!("{}>&{}", self.fd_always(r, 1), word_text(w)))
+            }
             RKind::OutErr(w) => self.out.push_str(&format!("&> {}", word_text(w))),
             RKind::AppendErr(w) => self.out.push_str(&format!("&>> {}", word_text(w))),
             RKind::HereStr(w) => {
                 let t = word_text(w);
-                self.out.push_str(&format!("{}<<< {}", self.fd_prefix(r, 0), t));
+                self.out
+                    .push_str(&format!("{}<<< {}", self.fd_prefix(r, 0), t));
             }
             RKind::Here(doc) => {
                 let d = doc.borrow();
-                let delim = if d.quoted { format!("'{}'", d.delim) } else { d.delim.clone() };
-                self.out.push_str(&format!("{}<<{}{}", self.fd_prefix(r, 0), if d.strip { "-" } else { "" }, delim));
+                let delim = if d.quoted {
+                    format!("'{}'", d.delim)
+                } else {
+                    d.delim.clone()
+                };
+                self.out.push_str(&format!(
+                    "{}<<{}{}",
+                    self.fd_prefix(r, 0),
+                    if d.strip { "-" } else { "" },
+                    delim
+                ));
                 let mut body = String::new();
                 heredoc_body_text(&d.body, &mut body, d.quoted);
                 if !body.ends_with('\n') {
@@ -664,7 +755,12 @@ pub fn assign_text(a: &Assign) -> String {
             let parts: Vec<String> = elems
                 .iter()
                 .map(|e| match &e.key {
-                    Some(k) => format!("[{}]{}={}", word_text(k), if e.append { "+" } else { "" }, word_text(&e.val)),
+                    Some(k) => format!(
+                        "[{}]{}={}",
+                        word_text(k),
+                        if e.append { "+" } else { "" },
+                        word_text(&e.val)
+                    ),
                     None => word_text(&e.val),
                 })
                 .collect();
@@ -734,10 +830,12 @@ pub fn cat_file_shortcut(l: &List) -> Option<&Word> {
     }
     let c = &p.cmds[0];
     match &c.kind {
-        Kind::Simple(s) if s.assigns.is_empty() && s.args.is_empty() && c.redirs.len() == 1 => match (&c.redirs[0].fd, &c.redirs[0].kind) {
-            (RFd::Default, RKind::In(w)) => Some(w),
-            _ => None,
-        },
+        Kind::Simple(s) if s.assigns.is_empty() && s.args.is_empty() && c.redirs.len() == 1 => {
+            match (&c.redirs[0].fd, &c.redirs[0].kind) {
+                (RFd::Default, RKind::In(w)) => Some(w),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }

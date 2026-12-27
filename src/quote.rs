@@ -30,7 +30,9 @@ pub fn ansi_c(s: &str) -> String {
             '\u{c}' => out.push_str("\\f"),
             '\u{b}' => out.push_str("\\v"),
             '\u{1b}' => out.push_str("\\E"),
-            c if crate::bytes::is_raw(c) => out.push_str(&format!("\\{:03o}", crate::bytes::raw_byte(c))),
+            c if crate::bytes::is_raw(c) => {
+                out.push_str(&format!("\\{:03o}", crate::bytes::raw_byte(c)))
+            }
             c if printable(c) => out.push(c),
             c => {
                 // each byte of the character's encoding on its own
@@ -75,7 +77,29 @@ pub fn backslash(s: &str) -> String {
     for (i, c) in s.chars().enumerate() {
         let special = matches!(
             c,
-            ' ' | '\t' | '\n' | '!' | '"' | '$' | '&' | '\'' | '(' | ')' | '*' | ',' | ';' | '<' | '>' | '?' | '[' | '\\' | ']' | '^' | '`' | '{' | '|' | '}'
+            ' ' | '\t'
+                | '\n'
+                | '!'
+                | '"'
+                | '$'
+                | '&'
+                | '\''
+                | '('
+                | ')'
+                | '*'
+                | ','
+                | ';'
+                | '<'
+                | '>'
+                | '?'
+                | '['
+                | '\\'
+                | ']'
+                | '^'
+                | '`'
+                | '{'
+                | '|'
+                | '}'
         ) || (c == '#' && i == 0)
             || (c == '~' && (i == 0 || prev == Some(':') || prev == Some('=')));
         if special {
@@ -92,7 +116,8 @@ pub fn has_shell_metas(s: &str) -> bool {
     let cs: Vec<char> = s.chars().collect();
     for (i, &c) in cs.iter().enumerate() {
         match c {
-            ' ' | '\t' | '\n' | '\'' | '"' | '\\' | '|' | '&' | ';' | '(' | ')' | '<' | '>' | '!' | '{' | '}' | '*' | '[' | '?' | ']' | '^' | '$' | '`' => return true,
+            ' ' | '\t' | '\n' | '\'' | '"' | '\\' | '|' | '&' | ';' | '(' | ')' | '<' | '>'
+            | '!' | '{' | '}' | '*' | '[' | '?' | ']' | '^' | '$' | '`' => return true,
             '~' if i == 0 || cs[i - 1] == '=' || cs[i - 1] == ':' => return true,
             '#' if i == 0 => return true,
             _ => {}

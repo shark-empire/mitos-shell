@@ -31,20 +31,76 @@ pub(crate) struct Ctx<'a> {
 
 impl Ctx<'static> {
     pub fn word(tilde: bool, assign: bool) -> Ctx<'static> {
-        Ctx { meta_break: true, squote: true, dquote: true, end_dq: false, bs_all: true, bs_dq: false, quoted_text: false, stops: &[], esc_extra: &[], tilde, assign, parens: false }
+        Ctx {
+            meta_break: true,
+            squote: true,
+            dquote: true,
+            end_dq: false,
+            bs_all: true,
+            bs_dq: false,
+            quoted_text: false,
+            stops: &[],
+            esc_extra: &[],
+            tilde,
+            assign,
+            parens: false,
+        }
     }
     pub fn dq() -> Ctx<'static> {
-        Ctx { meta_break: false, squote: false, dquote: false, end_dq: true, bs_all: false, bs_dq: true, quoted_text: true, stops: &[], esc_extra: &[], tilde: false, assign: false, parens: false }
+        Ctx {
+            meta_break: false,
+            squote: false,
+            dquote: false,
+            end_dq: true,
+            bs_all: false,
+            bs_dq: true,
+            quoted_text: true,
+            stops: &[],
+            esc_extra: &[],
+            tilde: false,
+            assign: false,
+            parens: false,
+        }
     }
     pub fn heredoc() -> Ctx<'static> {
-        Ctx { meta_break: false, squote: false, dquote: false, end_dq: false, bs_all: false, bs_dq: false, quoted_text: true, stops: &[], esc_extra: &[], tilde: false, assign: false, parens: false }
+        Ctx {
+            meta_break: false,
+            squote: false,
+            dquote: false,
+            end_dq: false,
+            bs_all: false,
+            bs_dq: false,
+            quoted_text: true,
+            stops: &[],
+            esc_extra: &[],
+            tilde: false,
+            assign: false,
+            parens: false,
+        }
     }
     /// Arithmetic expressions and subscripts.
     pub fn text() -> Ctx<'static> {
-        Ctx { meta_break: false, squote: true, dquote: true, end_dq: false, bs_all: true, bs_dq: false, quoted_text: false, stops: &[], esc_extra: &[], tilde: false, assign: false, parens: false }
+        Ctx {
+            meta_break: false,
+            squote: true,
+            dquote: true,
+            end_dq: false,
+            bs_all: true,
+            bs_dq: false,
+            quoted_text: false,
+            stops: &[],
+            esc_extra: &[],
+            tilde: false,
+            assign: false,
+            parens: false,
+        }
     }
     pub fn regex() -> Ctx<'static> {
-        Ctx { meta_break: false, parens: true, ..Ctx::word(false, false) }
+        Ctx {
+            meta_break: false,
+            parens: true,
+            ..Ctx::word(false, false)
+        }
     }
 }
 
@@ -74,10 +130,9 @@ impl Parser {
     pub(crate) fn read_word(&mut self) -> PResult<Option<Word>> {
         match self.peek() {
             None => return Ok(None),
-            Some(c) if is_meta(c)
-                && !((c == '<' || c == '>') && self.peek_at(1) == Some('(')) => {
-                    return Ok(None);
-                }
+            Some(c) if is_meta(c) && !((c == '<' || c == '>') && self.peek_at(1) == Some('(')) => {
+                return Ok(None);
+            }
             _ => {}
         }
         let segs = self.read_segs(Ctx::word(true, false))?;
@@ -102,17 +157,24 @@ impl Parser {
         sub.aliases = self.aliases.clone();
         match sub.read_segs(Ctx::text()) {
             Ok(segs) => Word { segs },
-            Err(_) => Word { segs: vec![Seg::Quoted(text.to_string())] },
+            Err(_) => Word {
+                segs: vec![Seg::Quoted(text.to_string())],
+            },
         }
     }
 
     /// Prompt text: the inside of a double-quoted string in which a bare `"` is ordinary.
     pub(crate) fn prompt_word(&mut self, text: &str) -> Word {
         let mut sub = Parser::new(text, self.line, self.opts);
-        let cx = Ctx { end_dq: false, ..Ctx::dq() };
+        let cx = Ctx {
+            end_dq: false,
+            ..Ctx::dq()
+        };
         match sub.read_segs(cx) {
             Ok(segs) => Word { segs },
-            Err(_) => Word { segs: vec![Seg::Quoted(text.to_string())] },
+            Err(_) => Word {
+                segs: vec![Seg::Quoted(text.to_string())],
+            },
         }
     }
 
@@ -120,7 +182,9 @@ impl Parser {
         let mut sub = Parser::new(text, self.line, self.opts);
         match sub.read_segs(Ctx::heredoc()) {
             Ok(segs) => Word { segs },
-            Err(_) => Word { segs: vec![Seg::Quoted(text.to_string())] },
+            Err(_) => Word {
+                segs: vec![Seg::Quoted(text.to_string())],
+            },
         }
     }
 
@@ -166,7 +230,11 @@ impl Parser {
                 break;
             }
             if cx.meta_break && is_meta(c) {
-                if (c == '<' || c == '>') && self.peek_at(1) == Some('(') && segs.is_empty() && lit.is_empty() {
+                if (c == '<' || c == '>')
+                    && self.peek_at(1) == Some('(')
+                    && segs.is_empty()
+                    && lit.is_empty()
+                {
                     flush(&mut segs, &mut lit, cx.quoted_text);
                     self.next();
                     self.next();
@@ -185,7 +253,10 @@ impl Parser {
                             self.next();
                         }
                         Some(n) => {
-                            let special = cx.bs_all || matches!(n, '$' | '`' | '\\') || (n == '"' && cx.bs_dq) || cx.esc_extra.contains(&n);
+                            let special = cx.bs_all
+                                || matches!(n, '$' | '`' | '\\')
+                                || (n == '"' && cx.bs_dq)
+                                || cx.esc_extra.contains(&n);
                             if special {
                                 self.next();
                                 flush(&mut segs, &mut lit, cx.quoted_text);
@@ -256,7 +327,9 @@ impl Parser {
                         segs.push(Seg::Tilde(t));
                     }
                 }
-                '?' | '*' | '+' | '@' | '!' if self.opts.extglob && self.peek_at(1) == Some('(') && !cx.quoted_text => {
+                '?' | '*' | '+' | '@' | '!'
+                    if self.opts.extglob && self.peek_at(1) == Some('(') && !cx.quoted_text =>
+                {
                     lit.push(c);
                     self.next();
                     self.next();
@@ -300,7 +373,10 @@ impl Parser {
     }
 
     fn eof_matching(&self, c: char) -> ParseError {
-        let mut e = self.error(format!("unexpected EOF while looking for matching `{}'", c), true);
+        let mut e = self.error(
+            format!("unexpected EOF while looking for matching `{}'", c),
+            true,
+        );
         e.context = None;
         e
     }
@@ -309,7 +385,11 @@ impl Parser {
     fn tilde_prefix(&mut self, assign: bool) -> String {
         let mut t = String::from("~");
         while let Some(c) = self.peek() {
-            if c == '/' || is_meta(c) || matches!(c, '\'' | '"' | '\\' | '$' | '`') || (assign && c == ':') {
+            if c == '/'
+                || is_meta(c)
+                || matches!(c, '\'' | '"' | '\\' | '$' | '`')
+                || (assign && c == ':')
+            {
                 break;
             }
             t.push(c);
@@ -322,7 +402,9 @@ impl Parser {
 
     /// The expansion starting at `$`, consuming it; `None` for a `$` that stands for itself.
     pub(crate) fn parse_dollar(&mut self, in_dq: bool) -> PResult<Option<Seg>> {
-        let Some(n) = self.peek_at(1) else { return Ok(None) };
+        let Some(n) = self.peek_at(1) else {
+            return Ok(None);
+        };
         match n {
             '(' => {
                 if self.peek_at(2) == Some('(') {
@@ -426,7 +508,11 @@ impl Parser {
                 '(' => depth += 1,
                 ')' => {
                     if depth == 0 {
-                        return if self.s.get(i + 1) == Some(&')') { Some(i) } else { None };
+                        return if self.s.get(i + 1) == Some(&')') {
+                            Some(i)
+                        } else {
+                            None
+                        };
                     }
                     depth -= 1;
                 }
@@ -468,7 +554,11 @@ impl Parser {
         let list = self.parse_list(false)?;
         self.skip_newlines();
         if !self.eat(')') {
-            return Err(if self.peek().is_none() { self.eof_matching(')') } else { self.unexpected() });
+            return Err(if self.peek().is_none() {
+                self.eof_matching(')')
+            } else {
+                self.unexpected()
+            });
         }
         self.heredocs = saved;
         Ok(Rc::new(list))
@@ -511,10 +601,19 @@ impl Parser {
         let open = self.mark();
         self.next();
         self.next();
-        let mut p = Param { name: String::new(), sub: None, indirect: false, length: false, op: POp::None };
+        let mut p = Param {
+            name: String::new(),
+            sub: None,
+            indirect: false,
+            length: false,
+            op: POp::None,
+        };
         let mut bad = false;
 
-        if self.peek() == Some('#') && !matches!(self.peek_at(1), Some('}') | None) && !matches!(self.peek_at(1), Some(c) if matches!(c, ':' | '/' | '%' | '=' | '+' | '^' | ',' | '~')) {
+        if self.peek() == Some('#')
+            && !matches!(self.peek_at(1), Some('}') | None)
+            && !matches!(self.peek_at(1), Some(c) if matches!(c, ':' | '/' | '%' | '=' | '+' | '^' | ',' | '~'))
+        {
             self.next();
             p.length = true;
         } else if self.peek() == Some('!') && !matches!(self.peek_at(1), Some('}') | None) {
@@ -566,7 +665,12 @@ impl Parser {
                 }
             }
         }
-        if !bad && p.indirect && p.sub.is_none() && matches!(self.peek(), Some('*') | Some('@')) && is_name(&p.name) {
+        if !bad
+            && p.indirect
+            && p.sub.is_none()
+            && matches!(self.peek(), Some('*') | Some('@'))
+            && is_name(&p.name)
+        {
             let star = self.peek() == Some('*');
             self.next();
             p.indirect = false;
@@ -582,7 +686,13 @@ impl Parser {
             // a malformed expansion is reported when the command runs
             self.reset(open);
             let text = self.scan_braced_text()?;
-            return Ok(Seg::Param(Box::new(Param { name: String::new(), sub: None, indirect: false, length: false, op: POp::Bad(text) })));
+            return Ok(Seg::Param(Box::new(Param {
+                name: String::new(),
+                sub: None,
+                indirect: false,
+                length: false,
+                op: POp::Bad(text),
+            })));
         }
         Ok(Seg::Param(Box::new(p)))
     }
@@ -619,17 +729,48 @@ impl Parser {
 
     fn operand(&mut self, in_dq: bool, stops: &[char]) -> PResult<Word> {
         let cx = if in_dq {
-            Ctx { meta_break: false, squote: false, dquote: true, end_dq: false, bs_all: false, bs_dq: true, quoted_text: false, stops, esc_extra: &['}'], tilde: false, assign: false, parens: false }
+            Ctx {
+                meta_break: false,
+                squote: false,
+                dquote: true,
+                end_dq: false,
+                bs_all: false,
+                bs_dq: true,
+                quoted_text: false,
+                stops,
+                esc_extra: &['}'],
+                tilde: false,
+                assign: false,
+                parens: false,
+            }
         } else {
-            Ctx { meta_break: false, squote: true, dquote: true, end_dq: false, bs_all: true, bs_dq: false, quoted_text: false, stops, esc_extra: &[], tilde: false, assign: false, parens: false }
+            Ctx {
+                meta_break: false,
+                squote: true,
+                dquote: true,
+                end_dq: false,
+                bs_all: true,
+                bs_dq: false,
+                quoted_text: false,
+                stops,
+                esc_extra: &[],
+                tilde: false,
+                assign: false,
+                parens: false,
+            }
         };
-        let cx = Ctx { tilde: !in_dq, ..cx };
+        let cx = Ctx {
+            tilde: !in_dq,
+            ..cx
+        };
         let segs = self.read_segs(cx)?;
         Ok(Word { segs })
     }
 
     fn parse_param_op(&mut self, in_dq: bool, p: &mut Param) -> PResult<()> {
-        let Some(c) = self.peek() else { return Err(self.eof_matching('}')) };
+        let Some(c) = self.peek() else {
+            return Err(self.eof_matching('}'));
+        };
         match c {
             '}' => {}
             ':' => {
@@ -647,7 +788,11 @@ impl Parser {
                     }
                     _ => {
                         let off = self.operand(in_dq, &[':', '}'])?;
-                        let len = if self.eat(':') { Some(self.operand(in_dq, &['}'])?) } else { None };
+                        let len = if self.eat(':') {
+                            Some(self.operand(in_dq, &['}'])?)
+                        } else {
+                            None
+                        };
                         p.op = POp::Substr { off, len };
                     }
                 }
@@ -666,7 +811,11 @@ impl Parser {
                 self.next();
                 let long = self.eat(c);
                 let pat = self.operand(in_dq, &['}'])?;
-                p.op = POp::Trim { suffix: c == '%', long, pat };
+                p.op = POp::Trim {
+                    suffix: c == '%',
+                    long,
+                    pat,
+                };
             }
             '/' => {
                 self.next();
@@ -680,14 +829,31 @@ impl Parser {
                     anchor = Anchor::End;
                 }
                 let pat = self.operand(in_dq, &['/', '}'])?;
-                let rep = if self.eat('/') { Some(self.operand(in_dq, &['}'])?) } else { None };
-                p.op = POp::Replace { all, anchor, pat, rep };
+                let rep = if self.eat('/') {
+                    Some(self.operand(in_dq, &['}'])?)
+                } else {
+                    None
+                };
+                p.op = POp::Replace {
+                    all,
+                    anchor,
+                    pat,
+                    rep,
+                };
             }
             '^' | ',' => {
                 self.next();
                 let all = self.eat(c);
-                let pat = if self.peek() == Some('}') { None } else { Some(self.operand(in_dq, &['}'])?) };
-                p.op = POp::Case { upper: c == '^', all, pat };
+                let pat = if self.peek() == Some('}') {
+                    None
+                } else {
+                    Some(self.operand(in_dq, &['}'])?)
+                };
+                p.op = POp::Case {
+                    upper: c == '^',
+                    all,
+                    pat,
+                };
             }
             '~' => {
                 self.next();
@@ -708,7 +874,13 @@ impl Parser {
 }
 
 fn simple_param(name: String) -> Seg {
-    Seg::Param(Box::new(Param { name, sub: None, indirect: false, length: false, op: POp::None }))
+    Seg::Param(Box::new(Param {
+        name,
+        sub: None,
+        indirect: false,
+        length: false,
+        op: POp::None,
+    }))
 }
 
 /// Decodes the escapes of `$'...'` (the text between the quotes, backslashes intact).

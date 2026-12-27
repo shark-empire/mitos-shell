@@ -291,7 +291,8 @@ const _: () = assert!(std::mem::size_of::<RegexT>() == 64);
 
 extern "C" {
     fn fork() -> c_int;
-    fn execve(path: *const c_char, argv: *const *const c_char, envp: *const *const c_char) -> c_int;
+    fn execve(path: *const c_char, argv: *const *const c_char, envp: *const *const c_char)
+        -> c_int;
     fn _exit(status: c_int) -> !;
     fn waitpid(pid: c_int, status: *mut c_int, options: c_int) -> c_int;
     fn getpid() -> c_int;
@@ -348,7 +349,13 @@ extern "C" {
     fn uname(buf: *mut Utsname) -> c_int;
     fn setlocale(cat: c_int, locale: *const c_char) -> *const c_char;
     fn regcomp(re: *mut RegexT, pat: *const c_char, flags: c_int) -> c_int;
-    fn regexec(re: *const RegexT, s: *const c_char, n: usize, m: *mut RegMatch, flags: c_int) -> c_int;
+    fn regexec(
+        re: *const RegexT,
+        s: *const c_char,
+        n: usize,
+        m: *mut RegMatch,
+        flags: c_int,
+    ) -> c_int;
     fn regerror(code: c_int, re: *const RegexT, buf: *mut c_char, size: usize) -> usize;
     fn regfree(re: *mut RegexT);
     fn mkfifo(path: *const c_char, mode: u32) -> c_int;
@@ -573,7 +580,11 @@ pub fn set_nonblock(fd: Fd, on: bool) {
     unsafe {
         let f = fcntl(fd, F_GETFL);
         if f >= 0 {
-            fcntl(fd, F_SETFL, if on { f | O_NONBLOCK } else { f & !O_NONBLOCK });
+            fcntl(
+                fd,
+                F_SETFL,
+                if on { f | O_NONBLOCK } else { f & !O_NONBLOCK },
+            );
         }
     }
 }
@@ -618,7 +629,11 @@ pub fn write_all(fd: Fd, mut buf: &[u8]) -> io::Result<()> {
             Err(e) => match e.raw_os_error() {
                 Some(EINTR) => continue,
                 Some(EAGAIN) => {
-                    let mut p = [Pollfd { fd, events: POLLOUT, revents: 0 }];
+                    let mut p = [Pollfd {
+                        fd,
+                        events: POLLOUT,
+                        revents: 0,
+                    }];
                     unsafe {
                         ppoll(p.as_mut_ptr(), 1, std::ptr::null(), std::ptr::null());
                     }
@@ -686,10 +701,26 @@ pub fn mkfifo_(path: &CStr, mode: u32) -> io::Result<()> {
 /// or a signal arrives. Signals in `unblocked`'s complement stay blocked for the wait.
 /// Returns a bit mask of ready descriptors (bit `i` for `fds[i]`); `Err(Interrupted)` on a signal.
 pub fn wait_readable(fds: &[Fd], timeout_ms: i32, unblocked: Option<&SigMask>) -> io::Result<u32> {
-    let mut p: Vec<Pollfd> = fds.iter().map(|&fd| Pollfd { fd, events: POLLIN, revents: 0 }).collect();
-    let ts = Timespec { sec: (timeout_ms / 1000) as i64, nsec: ((timeout_ms % 1000) as i64) * 1_000_000 };
-    let tsp = if timeout_ms < 0 { std::ptr::null() } else { &ts as *const Timespec };
-    let mask = unblocked.map(|m| m as *const SigMask).unwrap_or(std::ptr::null());
+    let mut p: Vec<Pollfd> = fds
+        .iter()
+        .map(|&fd| Pollfd {
+            fd,
+            events: POLLIN,
+            revents: 0,
+        })
+        .collect();
+    let ts = Timespec {
+        sec: (timeout_ms / 1000) as i64,
+        nsec: ((timeout_ms % 1000) as i64) * 1_000_000,
+    };
+    let tsp = if timeout_ms < 0 {
+        std::ptr::null()
+    } else {
+        &ts as *const Timespec
+    };
+    let mask = unblocked
+        .map(|m| m as *const SigMask)
+        .unwrap_or(std::ptr::null());
     let r = unsafe { ppoll(p.as_mut_ptr(), p.len() as u64, tsp, mask) };
     if r < 0 {
         return Err(io::Error::last_os_error());
@@ -759,13 +790,23 @@ pub fn set_disposition(sig: i32, d: Disposition) -> io::Result<()> {
         Disposition::Ignore => 1usize,
         Disposition::Catch(f) => f as usize,
     };
-    let act = SigAction { sa_handler: handler, sa_mask: SigMask::empty(), sa_flags: 0, sa_restorer: 0 };
+    let act = SigAction {
+        sa_handler: handler,
+        sa_mask: SigMask::empty(),
+        sa_flags: 0,
+        sa_restorer: 0,
+    };
     cvt(unsafe { sigaction(sig, &act, std::ptr::null_mut()) }).map(|_| ())
 }
 
 /// The current disposition of `sig` (catching handlers other than ours are reported as `Default`).
 pub fn get_disposition(sig: i32) -> Disposition {
-    let mut old = SigAction { sa_handler: 0, sa_mask: SigMask::empty(), sa_flags: 0, sa_restorer: 0 };
+    let mut old = SigAction {
+        sa_handler: 0,
+        sa_mask: SigMask::empty(),
+        sa_flags: 0,
+        sa_restorer: 0,
+    };
     unsafe {
         sigaction(sig, std::ptr::null(), &mut old);
     }
@@ -822,7 +863,12 @@ pub fn tc_set(fd: Fd, action: i32, t: &Termios) -> io::Result<()> {
 }
 /// (rows, columns) of the terminal on `fd`.
 pub fn winsize(fd: Fd) -> Option<(u16, u16)> {
-    let mut w = Winsize { row: 0, col: 0, xpixel: 0, ypixel: 0 };
+    let mut w = Winsize {
+        row: 0,
+        col: 0,
+        xpixel: 0,
+        ypixel: 0,
+    };
     let r = unsafe { ioctl(fd, TIOCGWINSZ, &mut w as *mut Winsize) };
     if r == 0 && w.col > 0 && w.row > 0 {
         Some((w.row, w.col))
@@ -872,7 +918,9 @@ pub fn hostname() -> String {
 
 /// (sysname, nodename, release, version, machine)
 pub fn uname_() -> [String; 5] {
-    let mut u = Utsname { fields: [[0; 65]; 6] };
+    let mut u = Utsname {
+        fields: [[0; 65]; 6],
+    };
     let mut out: [String; 5] = Default::default();
     unsafe {
         if uname(&mut u) == 0 {
@@ -897,9 +945,22 @@ unsafe fn pw_from(p: *const Passwd) -> Option<Pw> {
     if p.is_null() {
         return None;
     }
-    let s = |q: *const c_char| if q.is_null() { String::new() } else { crate::bytes::decode(CStr::from_ptr(q).to_bytes()) };
+    let s = |q: *const c_char| {
+        if q.is_null() {
+            String::new()
+        } else {
+            crate::bytes::decode(CStr::from_ptr(q).to_bytes())
+        }
+    };
     let p = &*p;
-    Some(Pw { name: s(p.name), uid: p.uid, gid: p.gid, gecos: s(p.gecos), dir: s(p.dir), shell: s(p.shell) })
+    Some(Pw {
+        name: s(p.name),
+        uid: p.uid,
+        gid: p.gid,
+        gecos: s(p.gecos),
+        dir: s(p.dir),
+        shell: s(p.shell),
+    })
 }
 
 pub fn getpw_by_name(name: &str) -> Option<Pw> {
@@ -935,7 +996,10 @@ fn detect_utf8() {
             CStr::from_ptr(p).to_string_lossy().to_ascii_uppercase()
         }
     };
-    UTF8_LOCALE.store(name == "UTF-8" || name == "UTF8", std::sync::atomic::Ordering::Relaxed);
+    UTF8_LOCALE.store(
+        name == "UTF-8" || name == "UTF8",
+        std::sync::atomic::Ordering::Relaxed,
+    );
 }
 
 /// Whether the active locale's character set is UTF-8.
@@ -978,7 +1042,11 @@ pub fn format_time(fmt: &str, secs: i64, utc: bool) -> String {
     let cfmt = crate::bytes::cstring(fmt);
     unsafe {
         let mut tm: Tm = std::mem::zeroed();
-        let ok = if utc { gmtime_r(&secs, &mut tm) } else { localtime_r(&secs, &mut tm) };
+        let ok = if utc {
+            gmtime_r(&secs, &mut tm)
+        } else {
+            localtime_r(&secs, &mut tm)
+        };
         if ok.is_null() {
             return String::new();
         }
@@ -1013,12 +1081,24 @@ pub fn local_time(secs: i64) -> [i32; 8] {
         if localtime_r(&secs, &mut tm).is_null() {
             return [1970, 1, 1, 0, 0, 0, 4, 0];
         }
-        [tm.year + 1900, tm.mon + 1, tm.mday, tm.hour, tm.min, tm.sec, tm.wday, tm.yday]
+        [
+            tm.year + 1900,
+            tm.mon + 1,
+            tm.mday,
+            tm.hour,
+            tm.min,
+            tm.sec,
+            tm.wday,
+            tm.yday,
+        ]
     }
 }
 
 pub fn now_secs() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1034,12 +1114,20 @@ impl Regex {
     pub fn new(pattern: &str, icase: bool) -> Result<Regex, String> {
         let c = crate::bytes::cstring(pattern);
         let mut re = Box::new(RegexT([0; 8]));
-        let code = unsafe { regcomp(&mut *re, c.as_ptr(), REG_EXTENDED | if icase { REG_ICASE } else { 0 }) };
+        let code = unsafe {
+            regcomp(
+                &mut *re,
+                c.as_ptr(),
+                REG_EXTENDED | if icase { REG_ICASE } else { 0 },
+            )
+        };
         if code != 0 {
             let mut buf = [0 as c_char; 256];
             let n = unsafe { regerror(code, &*re, buf.as_mut_ptr(), buf.len()) };
             let _ = n;
-            let msg = unsafe { CStr::from_ptr(buf.as_ptr()) }.to_string_lossy().into_owned();
+            let msg = unsafe { CStr::from_ptr(buf.as_ptr()) }
+                .to_string_lossy()
+                .into_owned();
             return Err(msg);
         }
         // `re_nsub` follows the six leading words of glibc's `struct re_pattern_buffer`
@@ -1059,7 +1147,17 @@ impl Regex {
         if r != 0 {
             return None;
         }
-        Some(m.iter().map(|x| if x.so < 0 { None } else { Some((x.so as usize, x.eo as usize)) }).collect())
+        Some(
+            m.iter()
+                .map(|x| {
+                    if x.so < 0 {
+                        None
+                    } else {
+                        Some((x.so as usize, x.eo as usize))
+                    }
+                })
+                .collect(),
+        )
     }
 
     pub fn group_count(&self) -> usize {
